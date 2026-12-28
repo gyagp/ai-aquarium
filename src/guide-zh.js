@@ -1,5 +1,37 @@
 import { bottomEntries } from './benthic-data.js'
 import { reefFish } from './reef-families.js'
+
+// Only annotate uncommon characters in the Chinese detail heading.
+const readings = {
+  鲷: 'diāo',
+  鲹: 'shēn',
+  鲼: 'fèn',
+  鳍: 'qí',
+  鳃: 'sāi',
+  螅: 'xī',
+  棘: 'jí',
+  砗: 'chē',
+  磲: 'qú',
+  髻: 'jì',
+  荨: 'qián',
+  鬃: 'zōng',
+  螯: 'áo',
+}
+export function infoHeading(heading, title) {
+  heading.replaceChildren()
+  for (const char of title) {
+    const pronunciation = readings[char]
+    if (!pronunciation) {
+      heading.append(char)
+      continue
+    }
+    const ruby = document.createElement('ruby')
+    const rt = document.createElement('rt')
+    rt.textContent = pronunciation
+    ruby.append(char, rt)
+    heading.append(ruby)
+  }
+}
 // Indexed by the persistent species IDs used in the dive log.
 export const guideZh = [
   ['鲸鲨', '世界上最大的鱼类，靠宽阔的嘴滤食浮游生物。每条鲸鲨背上的斑点都独一无二。'],

@@ -1,5 +1,6 @@
+import { crustacean } from './crustaceans.js'
 import * as T from 'three/webgpu'
-import { Form, V, C, sin, cos, TAU, pow, abs } from './geometry.js'
+import { Form, V, C, sin, cos, TAU, pow } from './geometry.js'
 import { material, shadowAt, resetSandShadows } from './ocean.js'
 import { bottomSite } from './benthic-data.js'
 
@@ -144,219 +145,35 @@ function cucumber(k) {
   return g
 }
 
-function crustacean(k) {
-  const g = new Form(),
-    crab = k < 4,
-    lobster = k === 4 || k === 7,
-    spider = k === 1
-  const shell = C([0x12558a, 0xc94b23, 0xc22e19, 0x662956, 0x078789, 0xf95638, 0xed3525, 0x12346c][k])
-  const patch = C([0xc3e1da, 0xffd497, 0xf29360, 0xff9d1d, 0xffbf3a, 0xfff9cf, 0xffffff, 0x6179e4][k])
-  const joints = []
-  function animated(phase, fn) {
-    const start = g.xyz.length / 3
-    fn()
-    for (let i = start; i < g.xyz.length / 3; i++) joints[i] = phase
+// Fit distal leg segments to the actual sand. The main display stays in place
+// while the shader moves the joints, so this adjustment is only needed once.
+function groundLegs(mesh, transform, height) {
+  const { position, joint } = mesh.geometry.attributes
+  const p = V(),
+    plane = V()
+  const scale = transform.getMaxScaleOnAxis()
+  const contacts = new Map()
+  for (let i = 0; i < position.count; i++) {
+    const leg = joint.getX(i)
+    if (!leg || leg > 8) continue
+    p.fromBufferAttribute(position, i)
+    if (p.y > 0.145) continue
+    plane.set(p.x, 0, p.z).applyMatrix4(transform)
+    const offset = (height(plane.x, plane.z) - plane.y) / scale
+    if (!mesh.userData.grounded) {
+      position.setY(i, p.y + (offset - 0.004) * (1 - T.MathUtils.smoothstep(p.y, 0, 0.145)))
+    }
+    if (!contacts.has(leg) || contacts.get(leg).y > p.y) contacts.set(leg, p.clone())
   }
-  function armor(x, y, z, w, h, d, paint = shell) {
-    g.oval(x, y, z, w, h, d, paint, 56, 32, (X, Y, Z) => {
-      const grain = noise(X, Z)
-      const dots = sin(19 * X + 2 * sin(17 * Z)) * cos(23 * Z + Y)
-      const spot = dots > 0.78 ? 0.88 : 0.06
-      const c = paint.clone().lerp(patch, k === 5 && abs(X) < 0.15 ? 0.98 : spot)
-      return [1 + 0.018 * grain, c.multiplyScalar(0.78 + 0.14 * grain + 0.21 * Y)]
-    })
+  for (const point of contacts.values()) {
+    point.applyMatrix4(transform)
+    shadowAt(point.x, point.z, 0.118 * scale, 0.83)
   }
-  function limb(path, r, c = shell, band = false) {
-    for (let i = 1; i < path.length; i++) {
-      const a = path[i - 1],
-        b = path[i],
-        w = r * (1 - 0.16 * (i - 1))
-      g.tube(
-        points(9, (t) => a.clone().lerp(b, t)),
-        (t) => w * (0.79 + 0.27 * sin(t * Math.PI)) * (i === path.length - 1 ? 1 - 0.94 * t : 1),
-        (t, u) =>
-          c
-            .clone()
-            .lerp(band ? ivory : patch, band && cos(t * 13) > 0.35 ? 0.92 : 0.09 + 0.12 * cos(t * 11 + u * 2))
-            .multiplyScalar(0.94 + 0.12 * cos(u * TAU)),
-        10,
-      )
-      if (i < path.length - 1) g.oval(b.x, b.y, b.z, w * 0.85, w * 0.87, w * 0.88, patch, 12, 9)
-    }
+  if (!mesh.userData.grounded) {
+    position.needsUpdate = true
+    mesh.geometry.computeVertexNormals()
+    mesh.userData.grounded = true
   }
-  function claw(p, s, r, c) {
-    armor(p.x, p.y, p.z, r * 0.63, r * 0.58, r, c)
-    for (const side of [-1, 1]) {
-      const path = points(17, (t) =>
-        V(
-          p.x + s * r * (side * (0.26 + 0.21 * sin(t * 3.5)) - 0.48 * t),
-          p.y + r * (0.22 * t + 0.16 * sin(t * 3)),
-          p.z + r * (0.52 + t * 1.39),
-        ),
-      )
-      g.tube(
-        path,
-        (t) => r * (0.32 - 0.29 * t),
-        (t) => c.clone().lerp(k === 2 ? ink : ivory, t ** 2),
-        14,
-      )
-    }
-  }
-  const y = spider ? 0.35 : crab ? 0.208 : lobster ? 0.154 : 0.12
-  if (crab) {
-    const swimmer = k === 0
-    const width = spider ? 0.176 : swimmer ? 0.362 : 0.308
-    const height = spider ? 0.15 : k === 2 ? 0.144 : 0.105
-    const depth = spider ? 0.207 : k === 2 ? 0.237 : 0.201
-    // A scalloped leading rim and paired ridges follow the carapace.
-    g.oval(0, y, 0, width, height, depth, shell, 104, 64, (X, Y, Z) => {
-      const grain = noise(X, Z)
-      const ridge = Math.exp(-((abs(X) - 0.24 + 0.1 * Z) ** 2) * 470)
-      const dots = sin(24 * X + 3 * sin(Z * 11)) * cos(19 * Z + 2 * sin(X * 13))
-      const color = shell.clone().lerp(patch, Math.max(0, dots - (swimmer ? 0.46 : 0.68)) * 1.7)
-      if (swimmer) color.lerp(C(0x757137), Math.max(0, Y) * 0.47)
-      color.lerp(ivory, Math.max(0, -Y) * 0.73).multiplyScalar(0.76 + 0.12 * grain + 0.18 * Y)
-      return [
-        1 +
-          grain * (spider ? 0.052 : 0.012) +
-          0.04 * ridge +
-          (swimmer ? 0.058 * cos(X * 33) * Math.max(Z, 0) : 0),
-        color,
-      ]
-    })
-    for (let j = 0; j < 14; j++) {
-      const a = (j * TAU) / 14
-      if (swimmer || spider)
-        g.tube(
-          [
-            V(width * 0.8 * cos(a), y, depth * 0.8 * sin(a)),
-            V(width * cos(a), y + 0.018, depth * sin(a)),
-            V(width * 1.23 * cos(a), y + (spider ? 0.077 : 0.032), depth * 1.12 * sin(a)),
-          ],
-          (t) => 0.034 * (1 - 0.97 * t),
-          shell,
-          9,
-        )
-    }
-  } else {
-    armor(0, y, 0.12, lobster ? 0.148 : 0.092, lobster ? 0.136 : 0.095, 0.25)
-    for (let i = 0; i < 7; i++) {
-      const w = (0.141 - 0.008 * i) * (lobster ? 1 : 0.64)
-      const h = y + (lobster ? 0.044 : 0.088) * sin(i * 0.65)
-      armor(
-        0,
-        h,
-        -0.073 - i * 0.078,
-        w,
-        (0.11 - 0.006 * i) * (lobster ? 1 : 0.78),
-        0.097,
-        k === 6 && i % 2 ? ivory : shell,
-      )
-      for (const s of [-1, 1]) g.oval(s * w * 0.92, h, -0.09 - i * 0.078, 0.018, 0.017, 0.021, patch)
-    }
-    for (let i = -2; i <= 2; i++) {
-      g.grid(26, 21, (u, v) => {
-        const a = i * 0.38 + (u - 0.5) * 0.53
-        const l = (0.235 + 0.007 * sin(u * 73)) * v
-        return [
-          l * sin(a),
-          0.106 - 0.055 * v + 0.017 * cos(6 * u),
-          -0.53 - l * cos(a),
-          shell.clone().lerp(patch, 0.21 + 0.12 * cos(73 * u) + 0.39 * v ** 4),
-        ]
-      })
-    }
-    for (let i = 0; i < 12; i++) {
-      const x = 0.12 * sin(i * 7),
-        z = 0.025 + 0.024 * i
-      if (lobster)
-        g.tube([V(x, y + 0.07, z), V(x * 1.2, y + 0.174, z + 0.057)], (t) => 0.021 * (1 - 0.96 * t), patch, 9)
-    }
-  }
-  for (const s of [-1, 1]) {
-    const eye = V(
-      s * (crab ? (spider ? 0.062 : 0.142) : lobster ? 0.097 : 0.062),
-      y + (crab ? (k === 3 ? 0.162 : 0.08) : 0.065),
-      crab ? 0.196 : 0.332,
-    )
-    const root = eye.clone().add(V(0, -0.078, -0.081))
-    if (k === 3) root.y -= 0.085
-    limb([root, eye], 0.026, shell)
-    g.oval(...eye.toArray(), 0.021, 0.022, 0.021, ink, 18, 12)
-    g.oval(eye.x - 0.006, eye.y + 0.009, eye.z + 0.017, 0.004, 0.004, 0.003, ivory)
-    for (let j = 0; j < (k === 4 || k === 5 ? 5 : 4); j++)
-      animated(1 + j * 1.46 + s * 2, () => {
-        const z = (crab ? 0.132 : 0.194) - j * 0.091,
-          reach = (spider ? 0.75 : crab ? 0.54 : lobster ? 0.345 : 0.304) * (0.98 + 0.12 * sin(j * 1.81))
-        const h = spider ? 0.456 : crab ? 0.213 : lobster ? 0.19 : 0.144
-        const dz = (1.1 - j) * (spider ? 0.205 : crab ? 0.132 : 0.071)
-        const foot = V(reach * s, 0.008, z + dz * 1.37)
-        limb(
-          [
-            V(s * (crab ? 0.125 : 0.07), y - 0.045, z),
-            V(s * reach * 0.53, h * 0.64, z + dz * 0.36),
-            V(s * reach * 0.78, h, z + dz * 0.74),
-            V(s * reach * 0.96, h * 0.5, z + dz * 1.23),
-            foot,
-          ],
-          crab ? 0.032 : lobster ? 0.024 : 0.014,
-          shell,
-          k === 4 || k === 6 || spider,
-        )
-        if (k === 0 && j === 3) g.oval(foot.x, 0.03, foot.z, 0.056, 0.024, 0.113, patch, 18, 11)
-      })
-    if (crab || k === 7 || k === 6) {
-      const r =
-        k === 3
-          ? s === 1
-            ? 0.206
-            : 0.046
-          : k === 7
-            ? s === 1
-              ? 0.156
-              : 0.118
-            : k === 6
-              ? 0.069
-              : spider
-                ? 0.072
-                : 0.122
-      const p = V(s * (crab ? 0.336 : 0.224), k === 3 && s === 1 ? 0.36 : y + 0.012, crab ? 0.374 : 0.553)
-      const paint = k === 3 ? patch : shell
-      limb(
-        [V(s * 0.099, y, 0.11), V(s * 0.26, y * 0.72, 0.22), V(s * 0.382, y, 0.31), p],
-        r * 0.4,
-        paint,
-        k === 6,
-      )
-      claw(p, s, r, paint)
-    }
-    if (!crab)
-      for (let i = 0; i < 3; i++)
-        animated(10 + i + s * 0.39, () => {
-          const p = points(36, (t) =>
-            V(
-              s * (0.052 + t * (0.17 + i * 0.17) + 0.067 * sin(t * 4)),
-              y + 0.041 + sin(t * 2.47) * (0.13 + i * 0.081),
-              0.277 + t * (lobster ? 0.92 : 0.72) - 0.09 * i,
-            ),
-          )
-          g.tube(
-            p,
-            (t) => (lobster ? 0.013 : 0.007) * (1 - 0.93 * t),
-            (t) => (k === 4 ? patch : ivory).clone().lerp(shell, 0.26 + 0.23 * sin(t * 68)),
-            7,
-          )
-        })
-  }
-  const geom = g.build()
-  geom.setAttribute(
-    'joint',
-    new T.Float32BufferAttribute(
-      Array.from({ length: geom.attributes.position.count }, (_, i) => joints[i] ?? 0),
-      1,
-    ),
-  )
-  return geom
 }
 
 export function bottomGarden(scene, targets, floor) {
@@ -371,25 +188,35 @@ export function bottomGarden(scene, targets, floor) {
   ]
   const axisX = V(1, 0, 0),
     axisZ = V(0, 0, 1)
-  let lastZone
   for (let id = 72; id < 88; id++) {
     const moving = id >= 76 && id <= 83
     const geometry = moving
       ? crustacean(id - 76)
       : (id < 76 ? shell(id - 72) : id < 86 ? star(id - 84) : cucumber(id - 86)).build()
     const mesh = new T.InstancedMesh(geometry, moving ? animal : still, 6)
-    mesh.userData = { species: id, fixed: true, bottom: true, showcase: 0, cruise: moving ? 2.25 : 1.78 }
+    mesh.userData = {
+      species: id,
+      fixed: true,
+      bottom: true,
+      showcase: 0,
+      cruise: moving ? [1.94, 2.21, 1.55, 1.49, 2.45, 1.77, 1.91, 2.25][id - 76] : 1.78,
+      subjectCenter: moving
+        ? V(
+            0,
+            [0.15, 0.28, 0.15, 0.16, 0.19, 0.225, 0.23, 0.17][id - 76],
+            [0.04, 0, 0.045, 0.05, 0.22, 0.106, 0.125, 0.136][id - 76],
+          )
+        : null,
+    }
     mesh.frustumCulled = false
     scene.add(mesh)
     targets.push(mesh)
     specimens.push(mesh)
   }
   const o = new T.Object3D()
-  return (zone, t) => {
+  return (zone) => {
     const site = bottomSite(zone)
-    const changed = zone !== lastZone
-    if (changed) resetSandShadows()
-    lastZone = zone
+    resetSandShadows()
     for (const mesh of specimens) {
       const id = mesh.userData.species,
         slot = site?.ids.indexOf(id) ?? -1
@@ -397,11 +224,16 @@ export function bottomGarden(scene, targets, floor) {
       mesh.visible = slot >= 0 || (extra && (!!site || zone === 0))
       if (!mesh.visible) continue
       const moving = id >= 76 && id <= 83
-      if (!changed && !moving) continue
       for (let i = 0; i < mesh.count; i++) {
         const k = id % 4,
           a = (TAU * (k + 4 * i)) / 24 + 0.32
         let [x, z, s] = spots[slot] ?? [0, 0, 0]
+        if (moving && !i) {
+          s *= [1, 0.86, 1.02, 1.13, 0.93, 1.12, 1, 1][id - 76]
+          if (id === 77) x = -0.868
+          if (id === 81) x = -0.784
+          if (id === 83) z = 3.79
+        }
         if (extra) {
           const side = k % 2 ? 1 : -1
           x = side * (0.84 + 0.41 * (i % 2)) + 0.08 * sin(a * 11)
@@ -421,23 +253,38 @@ export function bottomGarden(scene, targets, floor) {
           s = 0.34 + 0.06 * sin(76 * a)
         }
         const angle = moving
-          ? (id >= 80 ? (k === 2 ? -0.82 : 0.96) : -0.1) + 0.22 * sin(id + t * 0.23 + i)
+          ? [0.12, 0.32, -0.46, -0.23, 0.96, 1.19, -0.54, -0.56][id - 76] + 0.16 * sin(i * 4)
           : 0.3 + sin(a * 5)
-        if (changed) {
-          shadowAt(x, z, s * (extra ? 0.57 : 0.7), 0.93)
-          if (id >= 80 && id <= 83)
-            shadowAt(x - 0.32 * s * sin(angle), z - 0.32 * s * cos(angle), s * 0.42, 0.8)
+        shadowAt(x, z, s * (extra ? 0.57 : moving ? 0.48 : 0.7), 0.93)
+        if (moving && !i) {
+          const off = (dx, dz, size, opacity) =>
+            shadowAt(
+              x + s * (dx * cos(angle) + dz * sin(angle)),
+              z + s * (dz * cos(angle) - dx * sin(angle)),
+              s * size,
+              opacity,
+            )
+          if (id >= 80) {
+            off(0, -0.33, 0.38, 0.78)
+            off(0, -0.59, 0.24, 0.76)
+          }
+          if (id === 76 || id === 78 || id === 83) {
+            for (const sign of [-1, 1]) {
+              off(sign * 0.31, id === 83 ? 0.59 : 0.32, 0.29, 0.67)
+              off(sign * 0.42, 0.11, 0.23, 0.49)
+            }
+          }
         }
-        if (moving) x += 0.047 * s * sin(t * 0.68 + id + i)
         const slopeZ = (floor(x, z + 0.27) - floor(x, z - 0.27)) / 0.54
         const slopeX = (floor(x + 0.27, z) - floor(x - 0.27, z)) / 0.54
         const y = (floor(x, z) + floor(x - 0.17, z + 0.16) + floor(x + 0.17, z - 0.16)) / 3
-        o.position.set(x, y + (moving ? -0.014 : -0.006), z)
+        o.position.set(x, y + (moving ? 0.014 : -0.006), z)
         o.rotation.set(0, angle, 0, 'YXZ')
         o.rotateOnWorldAxis(axisX, -slopeZ)
         o.rotateOnWorldAxis(axisZ, slopeX)
         o.scale.setScalar(s)
         o.updateMatrix()
+        if (moving && !i) groundLegs(mesh, o.matrix, floor)
         mesh.setMatrixAt(i, o.matrix)
       }
       mesh.instanceMatrix.needsUpdate = true

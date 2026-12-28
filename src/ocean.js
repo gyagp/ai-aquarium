@@ -226,7 +226,7 @@ export function material(kind, skin) {
     const tip = smoothstep(0.28, 1.15, p.z)
     const reach = mix(leg, tip, smoothstep(8, 9, joint)).mul(smoothstep(0, 0.15, joint.abs()))
     m.positionNode = positionLocal.add(
-      vec3(wave.mul(0.046), wave.max(0).mul(0.041), wave.mul(0.025)).mul(reach),
+      vec3(wave.mul(0.022), wave.max(0).mul(0.019), wave.mul(0.014)).mul(reach),
     )
   } else if (kind === 'shark') {
     const phase = p.x.mul(-0.78).add(t.mul(1.05))
@@ -383,12 +383,17 @@ export function material(kind, skin) {
       const color = skin.shell ? detail : mix(detail, detail.ggg.mul(hue).mul(3.76), 0.93)
       albedo = color.mul(c).mul(ao.pow(1.62)).mul(micro.b.mul(0.43).add(0.84))
     }
-    if (kind === 'coral' || kind === 'grass' || kind === 'benthos' || kind === 'crustacean') {
+    if (kind === 'coral' || kind === 'grass' || kind === 'benthos') {
       const q = pos.xz.add(pos.y.mul(vec2(0.41, 0.59)))
       const fleck = texture(water, q.mul(1.62))
       const tint = texture(lightMap, q.mul(0.39)).b
       albedo = c.mul(fleck.b.mul(1.29).add(tint.mul(0.85)).pow(1.48))
       normal = n.add(fleck.rgb.sub(0.5).mul(0.68)).normalize()
+    }
+    if (kind === 'crustacean') {
+      const shellGrain = texture(dermis, positionLocal.xz.add(positionLocal.y.mul(vec2(0.52, 0.75))).mul(4))
+      albedo = c.mul(shellGrain.g.mul(0.42).add(0.78))
+      normal = n.add(shellGrain.rgb.sub(0.5).mul(0.15)).normalize()
     }
     if (kind === 'benthos' && skin) {
       const [diff, bump] = seaMaps[skin - 29]
@@ -487,7 +492,7 @@ export function material(kind, skin) {
         const scatter = edge.mul(top.mul(0.24).add(0.02))
         rgb = rgb.mul(1.14).add(vec3(0.23, 0.55, 0.75).mul(glints.mul(0.16).add(scatter)))
       }
-      if (kind === 'crustacean') rgb = rgb.add(albedo.mul(0.35)).add(vec3(0.7, 0.93, 1).mul(shine.mul(0.32)))
+      if (kind === 'crustacean') rgb = rgb.add(albedo.mul(0.21)).add(vec3(0.7, 0.93, 1).mul(shine.mul(0.17)))
       if (kind === 'turtle') rgb = rgb.add(albedo.mul(0.36))
       if (kind === 'shark' || kind === 'ray')
         rgb = rgb.add(vec3(0.21, 0.66, 1).mul(edge.mul(top.add(0.043)).mul(0.32)))

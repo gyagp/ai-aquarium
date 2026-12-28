@@ -452,7 +452,7 @@ export function createWorld() {
   const dome = ocean(),
     waves = waterline()
   scene.add(dome, waves)
-  const { setDepth, detailAt, loadDetails } = reef(scene, targets)
+  const { setDepth, detailAt, loadDetails, sandHeight } = reef(scene, targets)
   const animateDust = particles(scene),
     animateFish = schools(scene, targets)
   const shark = whale(),
@@ -494,7 +494,7 @@ export function createWorld() {
     }
   }
   const shiftBed = seabed(scene, targets, floor)
-  const animateBottom = bottomGarden(scene, targets, floor)
+  const placeBottom = bottomGarden(scene, targets, sandHeight)
   scene.add(swimmer)
   targets.push(swimmer)
   const arch = strait()
@@ -563,13 +563,13 @@ export function createWorld() {
     arrival = clock.value
     seaLevel.value = zones[zone][2]
     setPalette([5, 1, 6][zone - 8] ?? zone)
-    setDepth(zone >= 8 ? 0 : zone)
+    setDepth(zone >= 8 ? 0 : zone, zone === 9 || zone === 10)
     shiftBed(zone >= 8 ? 0 : zone)
 
     for (const obj of targets)
       if (obj.userData.fixed)
         obj.visible = ![2, 4, 7].includes(zone) && (zone < 8 || obj.userData.species <= 26)
-    animateBottom(zone, clock.value)
+    placeBottom(zone)
     swimmer.visible = !group && zone < 2
     arch.visible = zone === 1
     heroes.forEach((set, j) => set.forEach((o) => (o.visible = !group && j === zone)))
@@ -656,7 +656,6 @@ export function createWorld() {
     camera.getWorldPosition(head)
     if (![2, 4, 7].includes(zone)) detailAt(head)
     animateFish(t, dt, density, zone, center, elapsed, head, group, t - arrival, camera)
-    animateBottom(zone, t)
     resolveContacts(targets, group ?? zone, dt)
     if (shark.visible) whaleCenter.value.copy(shark.position)
     dome.position.copy(head)

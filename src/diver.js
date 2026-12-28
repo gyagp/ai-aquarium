@@ -101,7 +101,8 @@ export function centerOf(hit, output) {
   if (o.isInstancedMesh) {
     if (i >= o.count) return false
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox()
-    o.geometry.boundingBox.getCenter(output)
+    if (o.userData.subjectCenter) output.copy(o.userData.subjectCenter)
+    else o.geometry.boundingBox.getCenter(output)
     o.getMatrixAt(i, m)
     output.applyMatrix4(m)
     o.localToWorld(output)

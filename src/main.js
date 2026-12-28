@@ -1,7 +1,7 @@
 import { bottomSite } from './benthic-data.js'
 import { familyOf, families } from './reef-families.js'
 import { tr, isChinese, setLanguage } from './i18n.js'
-import { guideZh } from './guide-zh.js'
+import { guideZh, infoHeading } from './guide-zh.js'
 import { pilot } from './pilot.js'
 import { jellyIds } from './jelly-data.js'
 import { lens } from './lens.js'
@@ -332,7 +332,8 @@ function beginFollow() {
   }
 }
 function orbitTilt({ bottom, jelly, species }) {
-  return bottom ? 0.59 : jelly ? jelly.tilt : species === 40 ? 0.49 : 0.045
+  if (bottom) return species === 83 ? 0.79 : species === 81 ? 0.42 : 0.59
+  return jelly ? jelly.tilt : species === 40 ? 0.49 : 0.045
 }
 function track(dt) {
   if (!centerOf(selected, focus)) {
@@ -344,9 +345,10 @@ function track(dt) {
   if (cruise) {
     const jelly = selected.object.userData.jelly
     const viewHeight = 2 * Math.tan((camera.fov * Math.PI) / 360)
+    const portraitBottom = selected.object.userData.bottom && camera.aspect < 0.82
     const range = jelly
       ? (cruise * Math.max(1.27, 1.57 / camera.aspect)) / viewHeight
-      : cruise * Math.max(0.72, 1.54 / (camera.aspect * viewHeight))
+      : cruise * Math.max(0.72, (portraitBottom ? 1.06 : 1.54) / (camera.aspect * viewHeight))
     if (jelly) focus.y -= jelly.center
     const angle = orbitPitch + orbitTilt(selected.object.userData)
     locationTarget
@@ -536,7 +538,9 @@ function renderInfo() {
   const [name, latin, text] = species[id]
   const [title, notes] = isChinese() ? guideZh[id] : [name, text]
   $('latin').textContent = latin
-  $('info').querySelector('h2').textContent = title
+  const heading = $('info').querySelector('h2')
+  if (isChinese()) infoHeading(heading, title)
+  else heading.textContent = title
   $('info').querySelector('p').textContent = notes
   $('follow').textContent = tr(
     following ? 'Stop following' : selected.object.userData.fixed ? 'Look closer' : 'Follow',
@@ -804,7 +808,13 @@ function render(ms, engine = renderer, eye = camera) {
       'YXZ',
     )
     camera.zoom = T.MathUtils.lerp(camera.zoom, zoom, following ? 1 - Math.exp(-dt * 3) : k)
-    camera.updateProjectionMatrix()
+    // Frame a close-up above the detail card on portrait phones.
+    const liftSubject =
+      following && selected.object.userData.bottom && camera.aspect < 0.82 && !$('info').hidden
+    if (liftSubject)
+      camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.2, innerWidth, innerHeight)
+    else if (camera.view?.enabled) camera.clearViewOffset()
+    else camera.updateProjectionMatrix()
   }
   if (eye === camera) instruments(camera, zone, selected)
   else eye.getWorldDirection(aim.value)

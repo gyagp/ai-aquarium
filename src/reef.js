@@ -12,11 +12,32 @@ export const floor = (x, z) =>
   0.23 * f(x * 0.34, z * 0.31, 0.1) +
   0.21 * sin(x * 0.56 + z * 0.2) +
   0.034 * sin(z * 16 + 1.9 * sin(x * 1.73) + z)
+const sandColumns = 164,
+  sandRows = 216
+// Sample the same two triangles per cell used by Form.grid, including their diagonal.
+function sandSurface(geometry) {
+  const heights = geometry.attributes.position
+  return (x, z) => {
+    const col = (x / 42 + 0.5) * sandColumns,
+      row = ((z + 24) / 46) * sandRows
+    const i = Math.floor(col),
+      j = Math.floor(row)
+    const u = col - i,
+      v = row - j,
+      stride = sandColumns + 1,
+      a = j * stride + i
+    const b = heights.getY(a + 1),
+      c = heights.getY(a + stride)
+    return u + v <= 1
+      ? (1 - u - v) * heights.getY(a) + u * b + v * c
+      : (u + v - 1) * heights.getY(a + stride + 1) + (1 - v) * b + (1 - u) * c
+  }
+}
 function sand() {
   const g = new Form()
   g.grid(
-    164,
-    216,
+    sandColumns,
+    sandRows,
     (u, v) => {
       const x = 42 * (u - 0.5),
         z = -24 + v * 46,
@@ -323,8 +344,9 @@ export function reef(scene, targets) {
   return {
     detailAt,
     loadDetails,
-    setDepth(zone) {
-      align([0, 1, 2, 3, 4, 1, 0, 4][zone])
+    sandHeight: sandSurface(bed.geometry),
+    setDepth(zone, clearChannel = false) {
+      align(clearChannel ? 1 : [0, 1, 2, 3, 4, 1, 0, 4][zone])
       reef.position.y = [0, -2.15, -1.1, -4, -13, -1.1, -0.12, -14][zone]
       bed.position.y = [0, -6, -4, -8, -25, -3.7, 0, -25][zone]
       bed.visible = zone !== 4 && zone !== 7
