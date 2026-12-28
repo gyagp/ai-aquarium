@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aquarium · Ocean Explorer</title>
+    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="icon" href="./public/whale.svg" />
+  </head>
+  <body>
+    <main id="viewport" aria-label="Interactive underwater world"></main>
+    <div id="shade"></div>
+    <div class="ui" id="visor" hidden></div>
+    <aside id="instruments" class="ui">
+      <div id="meter"><span id="depth">8.0 m</span><i></i><span id="heading">N 000°</span></div>
+      <button id="map" title="Map (M)">Map</button>
+      <button id="lamp" title="Dive light (F)" class="circle"></button>
+      <button id="log" title="Dive log (J)" class="circle"><span>Dive log</span></button>
+    </aside>
+    <div id="groupBar" class="ui glass" hidden>
+      <button id="groupName"></button><button id="groupFollow">Follow</button
+      ><button id="leaveGroup" title="Return to dive site"></button>
+    </div>
+    <div id="pin" hidden class="ui"><span></span></div>
+    <output class="ui glass" id="fps" hidden>— FPS</output>
+    <header class="ui">
+      <div class="brand"><img src="./public/whale.svg" alt="" />Aquarium<span id="backend"></span></div>
+      <nav>
+        <button id="sound" class="circle" title="Enable sound"></button>
+        <button id="settings" class="circle" title="Dive settings"></button>
+        <button id="full" class="circle" title="Full screen"></button>
+        <button id="vr"><span>Enter VR</span></button>
+      </nav>
+    </header>
+    <footer class="ui">
+      <div class="place">
+        <div class="location">
+          <div id="zone">
+            <small>WESTERN AUSTRALIA</small>
+            <h1>Ningaloo Reef</h1>
+          </div>
+          <button id="prev" class="circle" title="Previous region"></button>
+          <button id="next" class="circle" title="Next region"></button>
+        </div>
+        <div id="highlight"></div>
+      </div>
+      <div class="dock glass">
+        <button id="swim" class="active">Swim</button>
+        <button id="steer" aria-controls="piloting" aria-expanded="false" title="Swim controls (V)">
+          Controls
+        </button>
+        <button id="inspect">Identify</button>
+        <i></i><button id="photo">Photo</button>
+      </div>
+      <nav>
+        <button id="clean" class="circle" title="Hide controls (H)"></button>
+        <button id="help" class="circle" title="Dive guide"></button>
+      </nav>
+    </footer>
+    <section id="piloting" class="ui glass" aria-label="Swim controls" hidden>
+      <div class="remote">
+        <span>Forward</span>
+        <div id="stick" aria-label="Push to swim, pull to reverse, move sideways to turn" role="group">
+          <i></i>
+        </div>
+        <span>Reverse</span>
+      </div>
+      <div class="vertical">
+        <button id="rise" title="Ascend (E)">Ascend</button>
+        <button id="dive" title="Descend (Q)">Descend</button>
+      </div>
+      <div class="propulsion">
+        <label for="pace">Speed limit</label>
+        <output for="pace" id="paceValue"></output>
+        <div class="gears">
+          <button id="slower" title="Slow down">−</button
+          ><input id="pace" type="range" min="0.05" max="100" step="0.05" value="1.6" /><button
+            id="faster"
+            title="Speed up"
+          >
+            +
+          </button>
+        </div>
+        <div class="driveStatus"><strong id="motion"></strong><span id="throttle"></span></div>
+        <button id="cruise" aria-pressed="false" title="Cruise (C)">Cruise</button>
+      </div>
+    </section>
+    <section id="options" class="panel glass ui" hidden>
+      <button class="close" title="Close"></button>
+      <h2>Dive settings</h2>
+      <label class="row" for="language"
+        >Language<select id="language">
+          <option value="en" lang="en">English</option>
+          <option value="zh-CN" lang="zh-CN">简体中文</option>
+        </select></label
+      >
+      <label class="row"
+        >Renderer<select id="renderer">
+          <option value="webgpu">WebGPU</option>
+          <option value="webgl">WebGL 2</option>
+        </select></label
+      >
+      <div id="fallback" hidden>WebGPU unavailable · Using WebGL 2</div>
+      <label class="row">Show FPS<input id="showFps" type="checkbox" /></label>
+      <label
+        >Swim speed<output id="speedValue"></output
+        ><input id="swimSpeed" type="range" min="0.05" max="100" step="0.05" value="1.6"
+      /></label>
+      <label class="row">Mask outline<input id="mask" type="checkbox" /></label>
+      <label class="row">Breathing motion<input id="bob" type="checkbox" checked /></label>
+      <label
+        >Fish density<output></output><input id="density" type="range" min="5" max="100" value="100"
+      /></label>
+      <label
+        >Light intensity<output></output><input id="exposure" type="range" min="35" max="180" value="100"
+      /></label>
+      <label
+        >Visibility<output></output><input id="visibility" type="range" min="45" max="160" value="100"
+      /></label>
+      <label
+        >Time scale<output></output><input id="speed" type="range" min="0" max="200" value="100"
+      /></label>
+      <label class="row">
+        Quality<select id="quality">
+          <option value=".72">Performance</option>
+          <option value="1" selected>High</option>
+          <option value="1.5">Ultra</option>
+        </select>
+      </label>
+      <div class="row"><span id="stats"></span><button id="defaults">Reset defaults</button></div>
+    </section>
+    <section id="info" class="panel glass ui" hidden>
+      <button class="close" title="Close"></button><small id="latin"></small>
+      <h2></h2>
+      <span id="guest" hidden></span>
+      <p></p>
+      <div class="actions">
+        <button id="follow">Follow</button><button id="nextSpecies" hidden>Next species</button
+        ><button id="nextJelly" hidden>Next jellyfish</button>
+      </div>
+    </section>
+    <div id="toast" role="status"></div>
+    <dialog class="glass">
+      <button class="close" title="Close"></button>
+      <section id="atlas" hidden aria-label="Map">
+        <div class="chartTitle">
+          <small>OCEAN ATLAS</small>
+          <h2>Choose a dive site</h2>
+        </div>
+        <div class="chartBody">
+          <div class="globe">
+            <div id="waters"></div>
+            <div id="mapHint"></div>
+          </div>
+          <div id="destinations"></div>
+        </div>
+        <div class="legend">
+          Approximate locations · Simulated dives with guest species from other waters · Map by Natural Earth
+        </div>
+      </section>
+      <div id="journal" hidden>
+        <small>FIELD GUIDE</small>
+        <h2>Dive log</h2>
+        <p id="count"></p>
+        <h3>Group dives</h3>
+        <div id="families"></div>
+        <h3>Dive sites</h3>
+        <div id="sites"></div>
+        <div id="list"></div>
+      </div>
+      <div id="guide">
+        <h2>Dive guide</h2>
+        <p>
+          <b>Swim.</b> Drag to look around, hold to swim forward or use WASD. Hold E to surface and Q to dive.
+          Scroll or pinch to zoom. Double-click or press R to return.
+        </p>
+        <p>
+          <b>Controls.</b> Press V for the remote. Push forward, pull back to reverse or steer left and right.
+          Push farther to swim faster. Release to stop. W and S swim forward and backward. Use + or − for
+          speed and C for cruise. Hold Shift to sprint.
+        </p>
+        <p>
+          <b>Gamepad.</b> Steer and swim with the left stick. Use the right stick for depth and the triggers
+          to drive forward or reverse.
+        </p>
+        <p>
+          <b>Identify.</b> Select a creature or reef feature to learn about it. Follow a jellyfish, shark or
+          whale and drag to orbit it.
+        </p>
+        <p>
+          <b>Explore.</b> M opens the map. Open the dive log with J to swim with a group or follow one
+          species. Use the arrow keys to switch regions. Depth and distance are simulated.
+        </p>
+        <p>
+          F toggles the light. Space pauses or resumes motion. H hides the controls. Tap to bring them back.
+        </p>
+        <p>
+          <b>VR.</b> Push the left stick to swim and pull back to reverse. Move the right stick up or down for
+          depth, left or right for speed. The left trigger toggles the light. The right trigger scatters
+          nearby fish. Open the map with the left grip, then point and pull the right trigger. The right grip
+          advances to the next region.
+        </p>
+        <p><a href="./public/credits.html" target="_blank" rel="noopener">Images, scans and credits</a></p>
+      </div>
+      <div id="xrHelp" hidden>
+        <h2>Enter VR</h2>
+        <p></p>
+      </div>
+      <div id="shot" hidden>
+        <img alt="Underwater photograph" /><a download="Aquarium.png">Save 4K photo</a>
+      </div>
+    </dialog>
+    <div id="loading"><img src="./public/whale.svg" alt="" /><span>Descending into the reef</span></div>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.webgpu.js",
+          "three/webgpu": "./vendor/three/three.webgpu.js",
+          "three/tsl": "./vendor/three/three.tsl.js",
+          "three/addons/": "./vendor/three/addons/",
+          "lucide": "./vendor/lucide/index.js"
+        }
+      }
+    </script>
+    <script type="module">
+      import { tr } from './src/i18n.js'
+      import('./src/main.js').catch((error) => {
+        console.error(error)
+        document.querySelector('#loading span').textContent = tr(
+          'Unable to load the reef. Check your connection and browser hardware acceleration.',
+        )
+        const retry = document.createElement('a')
+        retry.href = '?webgl'
+        retry.textContent = tr('Retry with WebGL 2')
+        document.querySelector('#loading').append(retry)
+      })
+    </script>
+  </body>
+</html>

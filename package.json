@@ -1,0 +1,16 @@
+{
+  "name": "aquarium",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "test": "node tools/test.mjs"
+  },
+  "description": "Interactive Three.js WebGPU and WebXR aquarium",
+  "type": "module",
+  "devDependencies": {
+    "iwer": "^2.9.2",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3"
+  },
+  "private": true
+}

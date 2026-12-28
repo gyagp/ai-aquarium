@@ -1,0 +1,65 @@
+[
+  {
+    "name": "Goniastrea favulus",
+    "source": "https://smithsonian-open-access.s3.amazonaws.com/3d/009463d3-6f58-4f5b-8e60-915805a876ee/USNM_91201-20k-thumb.glb",
+    "id": "edanmdm:nmnhinvertebratezoology_62922",
+    "model": "coral0",
+    "detail": "https://smithsonian-open-access.s3.amazonaws.com/3d/009463d3-6f58-4f5b-8e60-915805a876ee/USNM_91201-150k-2048-medium.glb"
+  },
+  {
+    "name": "Porites lobata",
+    "source": "https://smithsonian-open-access.s3.amazonaws.com/3d/010228bb-75de-4fff-a848-c70584ce1087/USNM_646-20k-thumb.glb",
+    "id": "edanmdm:nmnhinvertebratezoology_36632",
+    "model": "coral1",
+    "detail": "https://smithsonian-open-access.s3.amazonaws.com/3d/010228bb-75de-4fff-a848-c70584ce1087/USNM_646-150k-2048-medium.glb"
+  },
+  {
+    "name": "Acropora prolifera",
+    "source": "https://smithsonian-open-access.s3.amazonaws.com/3d/0124ceca-2430-4b1c-b5e0-3f9ba32815fe/USNM_1149322-20k-thumb.glb",
+    "id": "edanmdm:nmnhinvertebratezoology_9333269",
+    "model": "coral2",
+    "detail": "https://smithsonian-open-access.s3.amazonaws.com/3d/0124ceca-2430-4b1c-b5e0-3f9ba32815fe/USNM_1149322-150k-1024-medium.glb"
+  },
+  {
+    "name": "Madrepora formosa",
+    "source": "https://smithsonian-open-access.s3.amazonaws.com/3d/03d6b38a-bf7d-4334-90c9-1f7b4c3041a9/USNM_292-20k-thumb.glb",
+    "id": "edanmdm:nmnhinvertebratezoology_16151",
+    "model": "coral3",
+    "detail": "https://smithsonian-open-access.s3.amazonaws.com/3d/03d6b38a-bf7d-4334-90c9-1f7b4c3041a9/USNM_292-150k-2048-medium.glb"
+  },
+  {
+    "name": "Agaricia speciosa",
+    "source": "https://smithsonian-open-access.s3.amazonaws.com/3d/04fb6721-4c44-4526-8511-edd4adfc7c54/USNM_199-20k-thumb.glb",
+    "id": "edanmdm:nmnhinvertebratezoology_12306",
+    "model": "coral4",
+    "detail": "https://smithsonian-open-access.s3.amazonaws.com/3d/04fb6721-4c44-4526-8511-edd4adfc7c54/USNM_199-150k-2048-medium.glb"
+  },
+  {
+    "name": "Leptoseris cailletti",
+    "source": "https://smithsonian-open-access.s3.amazonaws.com/3d/09580634-e966-4411-88df-31f37dc9ee0f/USNM_83771-20k-thumb.glb",
+    "id": "edanmdm:nmnhinvertebratezoology_55480",
+    "model": "coral7",
+    "detail": "https://smithsonian-open-access.s3.amazonaws.com/3d/09580634-e966-4411-88df-31f37dc9ee0f/USNM_83771-150k-2048-medium.glb"
+  },
+  {
+    "name": "Distichopora borealis",
+    "source": "https://smithsonian-open-access.s3.amazonaws.com/3d/09bf7376-fdc1-4693-bccd-80e90754d7f5/usnm_1122878-20k-thumb.glb",
+    "id": "edanmdm:nmnhinvertebratezoology_942916",
+    "model": "coral8",
+    "detail": "https://smithsonian-open-access.s3.amazonaws.com/3d/09bf7376-fdc1-4693-bccd-80e90754d7f5/usnm_1122878-150k-2048-medium.glb"
+  },
+  {
+    "name": "Madrepora conigera",
+    "source": "https://smithsonian-open-access.s3.amazonaws.com/3d/1003b2ed-7d72-44c7-9917-9273db332b38/USNM_240-20k-thumb.glb",
+    "id": "edanmdm:nmnhinvertebratezoology_14379",
+    "model": "coral11",
+    "detail": "https://smithsonian-open-access.s3.amazonaws.com/3d/1003b2ed-7d72-44c7-9917-9273db332b38/USNM_240-150k-2048-medium.glb"
+  },
+  {
+    "name": "Pocillopora grandis",
+    "source": "https://smithsonian-open-access.s3.amazonaws.com/3d/11012409-827d-4b43-ad7a-1a693645d306/USNM_700-20k-thumb.glb",
+    "id": "edanmdm:nmnhinvertebratezoology_42089",
+    "model": "coral12",
+    "detail": "https://smithsonian-open-access.s3.amazonaws.com/3d/11012409-827d-4b43-ad7a-1a693645d306/USNM_700-150k-2048-medium.glb"
+  }
+]
