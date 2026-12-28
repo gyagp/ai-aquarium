@@ -8,6 +8,7 @@ try {
   process.env.URL = base
   await import('./passing.mjs')
   await import('./physics.mjs')
+  await import('./rotation.mjs')
   await import('./look.mjs')
   await import('./xr-test.mjs')
   await import('./settings-test.mjs')

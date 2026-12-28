@@ -130,7 +130,7 @@ export function pilot(notify, manual) {
     get cruising() {
       return auto
     },
-    read(keys, hold) {
+    read(keys, hold, tapped) {
       // Standard gamepad axes, analog triggers and the on-screen remote share a neutral zone.
       let pad
       if (canPoll && document.hasFocus()) {
@@ -144,7 +144,10 @@ export function pilot(notify, manual) {
           canPoll = false
         }
       }
-      const key = (a, b) => Number(keys.has(a)) - Number(keys.has(b))
+      const pressed = (code) => Number(keys.has(code) || tapped.has(code))
+      const key = (a, b) => pressed(a) - pressed(b)
+      const pan = key('ArrowLeft', 'ArrowRight')
+      const tilt = key('ArrowUp', 'ArrowDown')
       const trigger = (i) => pad?.buttons[i]?.value ?? 0
       const steer = limit(axis(x) + axis(pad?.axes[0]))
       const drive = limit(-axis(z) - axis(pad?.axes[1]) + trigger(7) - trigger(6) + key('KeyW', 'KeyS'))
@@ -158,7 +161,7 @@ export function pilot(notify, manual) {
       const top = Math.min(+$('pace').max, Number($('pace').value) * (sprint ? 1.65 : 1))
       const strength = Math.min(1, Math.hypot(strafe, lift, throttle))
       if (!panel.hidden) {
-        const state = motion(throttle, lift, strafe, steer)
+        const state = motion(throttle, lift, strafe, steer || pan || tilt)
         const speed = format(top * strength)
         if ($('motion').textContent !== tr(state)) $('motion').textContent = tr(state)
         if ($('throttle').textContent !== speed) $('throttle').textContent = speed
@@ -166,7 +169,7 @@ export function pilot(notify, manual) {
           stick.firstElementChild.style.transform =
             steer || throttle ? 'translate(' + steer * 85 + '%,' + -throttle * 85 + '%)' : ''
       }
-      return { steer, throttle, lift, strafe, top, moving: !!(steer || strength) }
+      return { steer, pan, tilt, throttle, lift, strafe, top, moving: !!(steer || strength) }
     },
     swim(vector, input, camera) {
       vector.set(input.strafe, 0, -input.throttle).applyQuaternion(camera.quaternion)

@@ -72,6 +72,7 @@ function modal(id) {
   for (const name of ['guide', 'xrHelp', 'shot', 'journal', 'atlas']) $(name).hidden = id !== name
   controls.stop()
   keys.clear()
+  tapped.clear()
   dialog.showModal()
   dialog.scrollTop = 0
 }
@@ -192,6 +193,7 @@ resize()
 window.addEventListener('resize', resize)
 renderer.xr.addEventListener('sessionend', () => requestAnimationFrame(resize))
 const keys = new Set(),
+  tapped = new Set(),
   destination = camera.position.clone(),
   swimming = new T.Vector3()
 const swimMin = new T.Vector3(-3.4, -3.05, 1),
@@ -329,6 +331,9 @@ function beginFollow() {
     destination.copy(locationTarget).clamp(swimMin, swimMax)
   }
 }
+function orbitTilt({ bottom, jelly, species }) {
+  return bottom ? 0.59 : jelly ? jelly.tilt : species === 40 ? 0.49 : 0.045
+}
 function track(dt) {
   if (!centerOf(selected, focus)) {
     closePanels()
@@ -343,10 +348,7 @@ function track(dt) {
       ? (cruise * Math.max(1.27, 1.57 / camera.aspect)) / viewHeight
       : cruise * Math.max(0.72, 1.54 / (camera.aspect * viewHeight))
     if (jelly) focus.y -= jelly.center
-    const elevated = selected.object.userData.species === 40
-    const angle = selected.object.userData.bottom
-      ? clamp(0.59 + orbitPitch, 0.23, 1.46)
-      : orbitPitch + (jelly ? jelly.tilt : elevated ? 0.49 : 0.045)
+    const angle = orbitPitch + orbitTilt(selected.object.userData)
     locationTarget
       .set(Math.sin(orbitYaw) * Math.cos(angle), Math.sin(angle), Math.cos(orbitYaw) * Math.cos(angle))
       .multiplyScalar(range)
@@ -576,6 +578,24 @@ $('language').onchange = () => {
   localize()
   $('language').blur()
 }
+function turn(horizontal, vertical) {
+  if (following && selected.object.userData.cruise) {
+    orbitYaw += horizontal
+    // Keep the lens above the sand and avoid inverting the horizon over the subject.
+    const { bottom } = selected.object.userData
+    const tilt = orbitTilt(selected.object.userData)
+    orbitPitch = clamp(orbitPitch + vertical, (bottom ? 0.23 : -1.56) - tilt, 1.56 - tilt)
+    return
+  }
+  stopFollowing()
+  yaw += horizontal / zoom
+  pitch += vertical / zoom
+}
+// Reset and tracking should take the short path even after multiple full turns.
+function approachAngle(current, target, k) {
+  const delta = target - current
+  return target - Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - k)
+}
 let moved = false
 const pointers = new Map(),
   distance = () => [...pointers.values()][0].distanceTo([...pointers.values()][1])
@@ -609,15 +629,8 @@ view.onpointermove = (e) => {
   if (!moved && Math.hypot(dx, dy) < 4) return
   moved = true
   clearTimeout(holdTimer)
-  if (following && selected.object.userData.cruise) {
-    orbitYaw -= dx * 0.005
-    orbitPitch = clamp(orbitPitch + dy * 0.004, -1, 1)
-    p.set(e.clientX, e.clientY)
-    return
-  }
-  stopFollowing()
-  yaw += (dx * 0.003) / zoom
-  pitch = clamp(pitch + (dy * 0.003) / zoom, -1.42, 1.42)
+  if (following && selected.object.userData.cruise) turn(-dx * 0.005, dy * 0.004)
+  else turn(dx * 0.003, dy * 0.003)
   p.set(e.clientX, e.clientY)
 }
 view.onpointerup = (e) => {
@@ -651,23 +664,44 @@ function pause() {
 document.onkeyup = (e) => keys.delete(e.code)
 window.onblur = () => {
   keys.clear()
+  tapped.clear()
   hold = false
   clearTimeout(holdTimer)
   pointers.clear()
 }
 document.onkeydown = (e) => {
-  if (dialog.open || e.target.tagName === 'SELECT') return
+  if (dialog.open || e.target.tagName === 'SELECT' || e.altKey || e.ctrlKey || e.metaKey) return
   if (
     e.target.tagName === 'INPUT' &&
-    ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Home', 'End'].includes(e.code)
+    [
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'PageUp',
+      'PageDown',
+      'Space',
+      'Home',
+      'End',
+    ].includes(e.code)
   )
     return
-  if (e.repeat && ['KeyJ', 'KeyH', 'KeyF', 'Space', 'KeyC', 'KeyV'].includes(e.code)) return
+  if (e.code.startsWith('Arrow')) {
+    e.preventDefault()
+    if (!e.repeat) {
+      keys.add(e.code)
+      // A quick tap can begin and end between two animation frames.
+      tapped.add(e.code)
+    }
+    return
+  }
+  if (e.repeat && ['PageUp', 'PageDown', 'KeyJ', 'KeyH', 'KeyF', 'Space', 'KeyC', 'KeyV'].includes(e.code))
+    return
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight'].includes(e.code))
     keys.add(e.code)
   const fn = {
-    ArrowRight: $('next').onclick,
-    ArrowLeft: $('prev').onclick,
+    PageDown: $('next').onclick,
+    PageUp: $('prev').onclick,
     KeyR: reset,
     KeyC: $('cruise').onclick,
     KeyV: $('steer').onclick,
@@ -723,11 +757,16 @@ function render(ms, engine = renderer, eye = camera) {
   t += step
   if (eye === camera) {
     swimming.setScalar(0)
-    const input = !dialog.open && controls.read(keys, hold)
+    const input = !dialog.open && controls.read(keys, hold, tapped)
+    tapped.clear()
     if (input.moving) {
       if (following) stopFollowing()
       yaw -= input.steer * dt * 1.55
       controls.swim(swimming, input, camera)
+    }
+    if (input.pan || input.tilt) {
+      const stepAngle = dt * 1.65
+      turn(input.pan * stepAngle, input.tilt * stepAngle)
     }
     const damping = Math.max(12, velocity.length() * 1.6, swimming.length() * 1.6)
     velocity.lerp(swimming, 1 - Math.exp(-dt * damping))
@@ -759,8 +798,8 @@ function render(ms, engine = renderer, eye = camera) {
     if (following) track(dt)
     const k = 1 - Math.exp(-dt * (following ? 5 : 13))
     camera.rotation.set(
-      T.MathUtils.lerp(camera.rotation.x, pitch, k),
-      T.MathUtils.lerp(camera.rotation.y, yaw, k),
+      approachAngle(camera.rotation.x, pitch, k),
+      approachAngle(camera.rotation.y, yaw, k),
       0,
       'YXZ',
     )
