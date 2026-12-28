@@ -275,17 +275,24 @@ export function material(kind, skin) {
       vec3(stroke.mul(span).mul(0.17), stroke.mul(span), cos(stroke).sub(1).mul(span).mul(p.z.sign())),
     )
   } else if (kind === 'ray') {
-    // A travelling bend starts outside the shoulders. Foreshorten the wing
-    // on the upstroke instead of stretching its span.
-    const span = max(abs(p.z).sub(0.78), 0)
-    const phase = t.mul(1.47).sub(span.mul(0.67)).sub(p.x.mul(0.39)).add(modelScale.x.mul(4))
-    const stroke = sin(phase).mul(span).mul(0.411)
-    const tuck = sin(phase).mul(sin(phase)).mul(span).mul(-0.099).mul(p.z.sign())
-    const tail = max(p.x.sub(1.71), 0)
+    // Integrate rotations along the span. Rotating successive segments
+    // preserves their lengths and keeps the wing roots tangent to the back.
+    const span = max(abs(p.z).sub(0.82), 0)
+    const phase = t.mul(1.47).sub(p.x.mul(0.24)).add(modelScale.x.mul(4))
+    const segment = span.mul(0.125)
+    let bend = vec2(0)
+    for (let i = 0; i < 8; i++) {
+      const r = segment.mul(i + 0.5)
+      const angle = sin(phase.sub(r.mul(0.52)))
+        .mul(smoothstep(0, 3.18, r))
+        .mul(1.14)
+      bend = bend.add(vec2(sin(angle), cos(angle).sub(1)).mul(segment))
+    }
+    const tail = max(p.x.sub(2.02), 0)
       .pow(2)
       .mul(sin(t.mul(1.18).sub(p.x)))
       .mul(0.039)
-    m.positionNode = p.add(vec3(0, stroke, tuck.add(tail)))
+    m.positionNode = p.add(vec3(0, bend.x, bend.y.mul(p.z.sign()).add(tail)))
   } else if (kind === 'grass') {
     m.positionNode = positionLocal.add(vec3(sin(t.add(p.z).add(p.y)).mul(uv().y).mul(0.15), 0, 0))
   } else if (kind === 'jelly') {

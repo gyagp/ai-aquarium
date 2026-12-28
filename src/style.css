@@ -382,7 +382,9 @@ output,
 }
 #info rt {
   color: var(--foam);
-  font: 500 0.52em/1.3 system-ui, sans-serif;
+  font:
+    500 0.52em/1.3 system-ui,
+    sans-serif;
 }
 p {
   color: #d6eef6;
@@ -741,6 +743,40 @@ dialog:has(#journal:not([hidden])) {
 }
 #sites button {
   background: #12615f;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px;
+}
+#sites button:after {
+  grid-column: 2;
+  grid-row: 1;
+}
+.coordinates,
+#destinations .coordinates {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #b9d5de;
+  letter-spacing: 0.025em;
+  font-weight: 500;
+  grid-column: 1 / -1;
+}
+#coordinates {
+  color: #aeefe7;
+  text-shadow: 0 1px 5px #001522;
+  margin-top: 4px;
+  font-size: clamp(11px, 0.9vw, 14px);
+}
+@media (max-width: 600px) {
+  #sites .coordinates,
+  #destinations .coordinates {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  #info {
+    bottom: 213px;
+  }
 }
 #list button:hover,
 #sites button:hover {
@@ -818,7 +854,7 @@ dialog .close {
 }
 .chartBody {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 360px;
   align-items: center;
   gap: 18px;
   padding: 0 22px;
@@ -879,6 +915,14 @@ dialog .close {
   text-align: left;
   padding: 3px 9px;
   line-height: 1.24;
+}
+@media (min-width: 1131px) {
+  #destinations .coordinates {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
 }
 #destinations button.preview {
   background: #134252;
@@ -1282,7 +1326,7 @@ h1 {
 }
 @media (max-width: 950px) {
   #piloting {
-    bottom: 202px;
+    bottom: 218px;
   }
 }
 @media (max-width: 480px) {

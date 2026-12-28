@@ -3,7 +3,7 @@ import { families, reefFish, firstReefId } from './reef-families.js'
 import { tr, isChinese } from './i18n.js'
 import { guideZh } from './guide-zh.js'
 import { jellyIds } from './jelly-data.js'
-import { zones } from './chart.js'
+import { zones, coordinates } from './chart.js'
 import * as T from 'three/webgpu'
 import { torch, aim } from './ocean.js'
 import { species } from './animals.js'
@@ -50,7 +50,12 @@ export function logbook(go, locate, enter) {
   }
   for (const [name, ...site] of sites) {
     const btn = document.createElement('button')
-    btn.dataset.label = name
+    const title = document.createElement('span')
+    title.dataset.label = name
+    const position = document.createElement('span')
+    position.className = 'coordinates'
+    position.textContent = coordinates(zones[site[0]])
+    btn.append(title, position)
     btn.onclick = () => go(...site)
     $('sites').append(btn)
   }

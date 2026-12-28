@@ -32,7 +32,7 @@ function hull(mesh) {
       : id === 0
         ? 0.07 + 1.13 * ((x + 4.5) / 9) ** 2
         : id === 6
-          ? 0.43 * Math.max(0, Math.abs(z) - 0.78) + 0.04 * Math.max(x - 1.71, 0) ** 2
+          ? 0.57 * Math.max(0, Math.abs(z) - 0.82) + 0.04 * Math.max(x - 2.02, 0) ** 2
           : id === 38
             ? 0.37 * Math.max(0, Math.abs(z) - 0.37)
             : 0.06 + Math.min(1, Math.max(0, (x + 2.5) / 7.5)) ** 2 * 1.15

@@ -26,7 +26,7 @@ export function coordinates([, , , lon, lat]) {
     Math.abs(lat).toFixed(2) +
     '° ' +
     (lat < 0 ? 'S' : 'N') +
-    '   ' +
+    ' · ' +
     Math.abs(lon).toFixed(2) +
     '° ' +
     (lon < 0 ? 'W' : 'E')
@@ -104,7 +104,14 @@ export function chart(enter) {
       pin.title = name + ' · ' + coordinates(site)
       pin.setAttribute('aria-label', [name, region, tr(site[5])].join(', '))
       row.querySelector('strong').innerHTML =
-        name + '<em>' + region + '</em><span class="feature">' + tr(site[5]) + '</span>'
+        name +
+        '<em>' +
+        region +
+        '<span class="coordinates">' +
+        coordinates(site) +
+        '</span></em><span class="feature">' +
+        tr(site[5]) +
+        '</span>'
     })
     points.forEach((pair, i) => pair.forEach((el) => el.setAttribute('aria-current', String(i === zone))))
     preview(zone)

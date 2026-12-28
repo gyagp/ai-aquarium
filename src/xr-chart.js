@@ -1,6 +1,6 @@
 import { tr } from './i18n.js'
 import * as T from 'three/webgpu'
-import { zones, projectSite } from './chart.js'
+import { zones, projectSite, coordinates } from './chart.js'
 
 // A world-space board stays where the diver opened it, allowing free head motion.
 export function xrChart(scene, head, enter, current) {
@@ -58,7 +58,7 @@ export function xrChart(scene, head, enter, current) {
     })
     const site = zones[hover >= 0 ? hover : current()]
     label(tr(site[0]) + '  ·  ' + tr(site[1]) + '  ·  ' + site[2] + ' m', 1080, 65, 800)
-    if (hover >= 0) label(tr(site[5]), 800, 747, 830)
+    label(tr(site[5]) + '   /   ' + coordinates(site), 800, 747, 1100)
     tex.needsUpdate = true
   }
   map.onload = () => {

@@ -5,7 +5,7 @@ import { guideZh, infoHeading } from './guide-zh.js'
 import { pilot } from './pilot.js'
 import { jellyIds } from './jelly-data.js'
 import { lens } from './lens.js'
-import { chart, zones, areaFor } from './chart.js'
+import { chart, zones, areaFor, coordinates } from './chart.js'
 import { lamp, instruments, logbook, record, centerOf, findSubject } from './diver.js'
 import { torch, aim } from './ocean.js'
 import * as T from 'three/webgpu'
@@ -201,7 +201,10 @@ const swimMin = new T.Vector3(-3.4, -3.05, 1),
 let selected,
   following = false,
   orbitYaw = 0,
-  orbitPitch = 0
+  orbitPitch = 0,
+  orbitHeading = 0,
+  orbitElevation = 0,
+  enteringOrbit = false
 const focus = new T.Vector3(),
   velocity = new T.Vector3(),
   drift = new T.Vector3(),
@@ -297,6 +300,7 @@ function beginFollow() {
   const id = selected.object.userData.species
   if (id === 6) orbitYaw = selected.object.rotation.y + Math.PI / 2
   if (selected.object.userData.cruise) {
+    enteringOrbit = true
     zoom = 1.08
     return
   }
@@ -347,8 +351,9 @@ function track(dt) {
     const viewHeight = 2 * Math.tan((camera.fov * Math.PI) / 360)
     const portraitBottom = selected.object.userData.bottom && camera.aspect < 0.82
     const manta = selected.object.userData.species === 6
+    const usableWidth = innerWidth > 600 && !$('info').hidden ? Math.max(0.45, 1 - 390 / innerWidth) : 1
     const range = manta
-      ? (cruise * selected.object.scale.x * Math.max(1.08, 1.42 / camera.aspect)) / viewHeight
+      ? (cruise * selected.object.scale.x * Math.max(1.09, 1.25 / (camera.aspect * usableWidth))) / viewHeight
       : jelly
         ? (cruise * Math.max(1.27, 1.57 / camera.aspect)) / viewHeight
         : cruise * Math.max(0.72, (portraitBottom ? 1.06 : 1.54) / (camera.aspect * viewHeight))
@@ -359,12 +364,24 @@ function track(dt) {
         0.55 * selected.object.scale.x,
       )
     const angle = orbitPitch + orbitTilt(selected.object.userData)
-    locationTarget
-      .set(Math.sin(orbitYaw) * Math.cos(angle), Math.sin(angle), Math.cos(orbitYaw) * Math.cos(angle))
-      .multiplyScalar(range)
-      .add(focus)
-    if (manta) locationTarget.y = Math.max(-2.75, locationTarget.y)
-    destination.lerp(locationTarget, 1 - Math.exp(-dt * 5))
+    const blend = 1 - Math.exp(-dt * 11)
+    if (enteringOrbit) {
+      orbitHeading = orbitYaw
+      orbitElevation = angle
+      enteringOrbit = false
+    }
+    // Smooth the orbit angles before computing position. Keeping their signs
+    // through the poles avoids the azimuth flip of a look-at camera.
+    orbitHeading += (orbitYaw - orbitHeading) * blend
+    orbitElevation += (angle - orbitElevation) * blend
+    const radial = range * Math.cos(orbitElevation)
+    const height = range * Math.sin(orbitElevation)
+    const y = manta ? clamp(height, -6.6 - focus.y, swimMax.y - focus.y - 0.6) : height
+    locationTarget.set(Math.sin(orbitHeading) * radial, y, Math.cos(orbitHeading) * radial).add(focus)
+    destination.copy(locationTarget)
+    yaw = orbitHeading
+    pitch = y === height ? -orbitElevation : -Math.atan2(y, radial)
+    return
   } else if (!selected.object.userData.fixed && selected.object.userData.species !== 0) {
     const id = selected.object.userData.species
     const offset = id === 38 ? 4.6 : id === 5 ? 4.1 : 3.35
@@ -563,6 +580,7 @@ function regionTitle() {
   const [name, region] = zones[zone]
   $('zone').querySelector('small').textContent = tr(region)
   $('zone').querySelector('h1').textContent = tr(name)
+  $('coordinates').textContent = coordinates(zones[zone])
   $('highlight').textContent = group ? $('groupName').textContent : tr(zones[zone][5])
 }
 function localize() {
@@ -590,10 +608,11 @@ $('language').onchange = () => {
 function turn(horizontal, vertical) {
   if (following && selected.object.userData.cruise) {
     orbitYaw += horizontal
-    // Keep the lens above the sand and avoid inverting the horizon over the subject.
-    const { bottom } = selected.object.userData
-    const tilt = orbitTilt(selected.object.userData)
-    orbitPitch = clamp(orbitPitch + vertical, (bottom ? 0.23 : -1.56) - tilt, 1.56 - tilt)
+    orbitPitch += vertical
+    if (selected.object.userData.bottom) {
+      const tilt = orbitTilt(selected.object.userData)
+      orbitPitch = clamp(orbitPitch, 0.23 - tilt, Math.PI / 2 - tilt)
+    }
     return
   }
   stopFollowing()
@@ -615,7 +634,7 @@ view.onpointerdown = (e) => {
   moved = pointers.size > 1
   clearTimeout(holdTimer)
   hold = false
-  if (!moved && mode === 'swim')
+  if (!moved && mode === 'swim' && !following)
     holdTimer = setTimeout(() => {
       if (pointers.size === 1 && !moved) {
         hold = true
@@ -647,7 +666,7 @@ view.onpointerup = (e) => {
   hold = false
   if (pointers.delete(e.pointerId) && !moved) click(e.clientX, e.clientY)
 }
-view.onpointercancel = (e) => {
+view.onlostpointercapture = view.onpointercancel = (e) => {
   clearTimeout(holdTimer)
   hold = false
   pointers.delete(e.pointerId)
@@ -656,7 +675,7 @@ view.onwheel = (e) => {
   zoom = clamp(zoom * Math.exp(-e.deltaY * 0.001), 0.7, 3.7)
 }
 view.ondblclick = () => {
-  if (mode === 'swim') reset()
+  if (mode === 'swim' && !moved) reset()
 }
 function pause() {
   const s = $('speed')
@@ -796,16 +815,21 @@ function render(ms, engine = renderer, eye = camera) {
       }
       destination.clamp(swimMin, swimMax)
     }
+    const orbiting = following && selected.object.userData.cruise
+    if (orbiting) track(dt)
     drift.copy(destination)
     if ($('bob').checked) {
       drift.y += 0.046 * Math.sin(((t + 1.45) * Math.PI * 2) / 6.35)
       drift.x += 0.022 * Math.sin(0.7 * t)
     }
-    const response =
-      !following && (input.moving || velocity.lengthSq() > 0.001) ? Math.max(10, damping * 0.8) : 2.35
+    const response = orbiting
+      ? 13
+      : !following && (input.moving || velocity.lengthSq() > 0.001)
+        ? Math.max(10, damping * 0.8)
+        : 2.35
     camera.position.lerp(drift, 1 - Math.exp(-dt * response))
-    if (following) track(dt)
-    const k = 1 - Math.exp(-dt * (following ? 5 : 13))
+    if (following && !orbiting) track(dt)
+    const k = 1 - Math.exp(-dt * (following && !orbiting ? 5 : 13))
     camera.rotation.set(
       approachAngle(camera.rotation.x, pitch, k),
       approachAngle(camera.rotation.y, yaw, k),
@@ -819,7 +843,18 @@ function render(ms, engine = renderer, eye = camera) {
       (selected.object.userData.bottom || selected.object.userData.species === 6) &&
       camera.aspect < 0.82 &&
       !$('info').hidden
-    if (liftSubject)
+    const besideCard =
+      following && selected.object.userData.species === 6 && innerWidth > 600 && !$('info').hidden
+    if (besideCard)
+      camera.setViewOffset(
+        innerWidth,
+        innerHeight,
+        Math.min(innerWidth * 0.27, 190),
+        0,
+        innerWidth,
+        innerHeight,
+      )
+    else if (liftSubject)
       camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.2, innerWidth, innerHeight)
     else if (camera.view?.enabled) camera.clearViewOffset()
     else camera.updateProjectionMatrix()

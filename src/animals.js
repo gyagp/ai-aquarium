@@ -508,10 +508,10 @@ function mantaMarkings() {
     tip.addColorStop(1, '#ededed')
     ctx.fillStyle = tip
     ctx.beginPath()
-    ctx.moveTo(3.06, -0.04)
-    ctx.lineTo(4, 0.41)
-    ctx.lineTo(4, 1.58)
-    ctx.bezierCurveTo(3.71, 1.12, 3.51, 0.53, 3.06, -0.04)
+    ctx.moveTo(3.06, -0.52)
+    ctx.lineTo(4, 0.02)
+    ctx.lineTo(4, 0.61)
+    ctx.bezierCurveTo(3.79, 0.21, 3.47, -0.19, 3.06, -0.52)
     ctx.fill()
     // Narrow pale seam where the dorsal fin meets the tail stock.
     ctx.fillStyle = '#777777'
@@ -531,31 +531,35 @@ export function manta() {
   const g = new Form(),
     ink = C(0x101720),
     silk = C(0xe0e6e5)
-  // From the midline to the pointed tips: leading edge, trailing edge, thickness, camber.
+  // Equally spaced stations across one half of the disc. At each station
+  // specify the leading and trailing edges, half depth and vertical camber.
+  // The shoulder joins a broad, convex leading edge. Behind the tip a
+  // concave arc returns to the pelvic lobes on either side of the tail.
   const sections = [
-    [-1.67, 1.899, 0.368, 0.014],
-    [-1.659, 1.84, 0.352, 0.011],
-    [-1.634, 1.651, 0.301, 0.006],
-    [-1.54, 1.405, 0.225, 0.017],
-    [-1.199, 1.202, 0.166, 0.026],
-    [-0.971, 1.063, 0.144, 0.021],
-    [-0.784, 0.966, 0.131, 0.022],
-    [-0.587, 0.914, 0.115, 0.018],
-    [-0.352, 0.894, 0.103, 0.012],
-    [-0.111, 0.908, 0.085, 0.009],
-    [0.116, 0.96, 0.069, 0.014],
-    [0.319, 1.019, 0.056, 0.019],
-    [0.51, 1.077, 0.04, 0.039],
-    [0.733, 1.117, 0.029, 0.06],
-    [0.926, 1.158, 0.016, 0.093],
-    [1.17, 1.17, 0, 0.128],
+    [-1.705, 2.04, 0.344, 0.005],
+    [-1.702, 2.025, 0.341, 0.004],
+    [-1.674, 1.99, 0.312, 0.008],
+    [-1.492, 1.872, 0.265, 0.012],
+    [-1.184, 1.484, 0.216, 0.021],
+    [-1.072, 1.095, 0.178, 0.026],
+    [-1.004, 0.752, 0.147, 0.032],
+    [-0.937, 0.504, 0.123, 0.039],
+    [-0.856, 0.332, 0.107, 0.042],
+    [-0.759, 0.218, 0.091, 0.04],
+    [-0.644, 0.152, 0.078, 0.032],
+    [-0.514, 0.125, 0.064, 0.024],
+    [-0.373, 0.127, 0.049, 0.021],
+    [-0.214, 0.162, 0.032, 0.027],
+    [-0.015, 0.245, 0.018, 0.042],
+    [0.333, 0.333, 0.001, 0.067],
   ]
   function surface(x, z) {
     const [front, back, h, camber] = spline(sections, abs(z) / 4)
     const chord = (x - front) / (back - front)
     const thickness = h * Math.sqrt(Math.max(0, 4 * chord * (1 - chord))) * (1.265 - 0.68 * chord)
     const spine = Math.exp(-z * z * 64) * T.MathUtils.smoothstep(x, -0.41, 1.09)
-    const rise = camber + 0.057 * spine
+    const shoulder = Math.exp(-((z - 0.61) ** 2) * 11 - (x + 0.51) ** 2 * 2.3)
+    const rise = camber + 0.045 * spine + 0.038 * shoulder
     return [rise + thickness, rise - thickness * 0.88, chord]
   }
   const points = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n))
@@ -581,7 +585,14 @@ export function manta() {
             )
             c = silk.clone().lerp(ink, Math.max(border, T.MathUtils.smoothstep(v, 0.52, 0.995)))
           }
-          return [x, dorsal ? top : bottom, s * z, c, dorsal ? 2.5 + s * v * 0.5 : 0, 0.5 + x / 4]
+          return [
+            x,
+            dorsal ? top : bottom,
+            s * z,
+            c,
+            dorsal ? 2.5 + s * v * 0.5 : 0,
+            Math.min(1, 0.5 + x / 4),
+          ]
         },
         s < 0,
       )
@@ -593,9 +604,9 @@ export function manta() {
         const a = (u - 0.5) * (3.75 + 1.43 * v) + 0.52
         const r = (0.176 - 0.091 * v) * (1 - 0.93 * v ** 12)
         return [
-          -1.39 - 0.984 * v,
-          0.009 + 0.093 * v * v + r * sin(a),
-          s * (0.626 + 0.073 * sin(v * 3.2) - 0.149 * v * v + r * cos(a)),
+          -1.39 - 0.915 * v + 0.076 * v ** 8,
+          0.009 + 0.126 * v * v + r * sin(a),
+          s * (0.624 + 0.056 * sin(v * 3.2) - 0.272 * v ** 3 + r * cos(a)),
           ink.clone().lerp(C(0x6e7f8c), u ** 3),
         ]
       },
@@ -615,10 +626,11 @@ export function manta() {
     fin(
       g,
       [
-        [1.12, 1.872, 0.061, -0.047],
-        [1.21, 1.936, 0.166, -0.044],
-        [1.37, 1.84, 0.322, -0.052],
-        [1.484, 1.516, 0.48, -0.033],
+        [1.41, 2.018, 0.055, -0.018],
+        [1.46, 2.167, 0.197, -0.021],
+        [1.51, 2.17, 0.446, -0.042],
+        [1.57, 2.089, 0.664, -0.048],
+        [1.65, 1.701, 0.886, -0.036],
       ],
       ink,
       s,
@@ -633,7 +645,7 @@ export function manta() {
     C(0x525963),
   )
   g.tube(
-    points(72, (t) => V(1.58 + 2.63 * t, 0.027 - 0.198 * t - 0.14 * t * t, 0)),
+    points(72, (t) => V(1.71 + 2.94 * t, 0.035 - 0.171 * t - 0.14 * t * t, 0)),
     (t) => 0.056 * (1 - t) ** 2 + 0.012,
     (t, u) => ink.clone().lerp(C(0x788583), 0.54 * Math.max(0, sin(TAU * u)) ** 5),
     14,
@@ -641,10 +653,10 @@ export function manta() {
   fin(
     g,
     [
-      [0.99, 1.878, 0.124],
-      [1.308, 1.797, 0.311],
-      [1.515, 1.752, 0.457],
-      [1.756, 1.79, 0.553],
+      [1.21, 2.086, 0.077],
+      [1.454, 1.936, 0.256],
+      [1.677, 1.954, 0.402],
+      [1.961, 1.989, 0.511],
     ],
     ink,
     0,
