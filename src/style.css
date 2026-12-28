@@ -814,7 +814,7 @@ dialog .close {
 }
 .chartBody {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   align-items: center;
   gap: 18px;
   padding: 0 22px;
@@ -863,15 +863,18 @@ dialog .close {
 }
 #destinations {
   display: grid;
-  gap: 4px;
+  gap: 2px;
+  max-height: min(74dvh, 710px);
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 #destinations button {
   border-radius: 11px;
   justify-content: flex-start;
   gap: 12px;
   text-align: left;
-  padding: 6px 9px;
-  line-height: 1.35;
+  padding: 3px 9px;
+  line-height: 1.24;
 }
 #destinations button.preview {
   background: #134252;
@@ -1014,6 +1017,7 @@ h1 {
     display: block;
   }
   #destinations {
+    max-height: none;
     grid-template-columns: 1fr 1fr;
     margin-top: 10px;
   }

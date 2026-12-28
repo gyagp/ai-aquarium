@@ -53,22 +53,41 @@ function body(mesh, index) {
     balls: local.map(() => new Vector3()),
     center: new Vector3(),
     offset: new Vector3(),
+    route: new Vector3(),
+    velocity: new Vector3(),
+    steer: new Vector3(),
+    drift: new Vector3(),
+    reach: 0,
     radius: 0,
     weight: 1,
     frame: -1,
   }
 }
-function prepare(b, frame, decay) {
+function prepare(b, frame, dt) {
   const { mesh, index, center, offset, balls, local } = b
   if (mesh.isInstancedMesh) mesh.getMatrixAt(index, m)
   else {
     mesh.updateMatrix()
     m.copy(mesh.matrix)
   }
-  if (b.frame !== frame - 1) offset.setScalar(0)
+  center.setFromMatrixPosition(m)
+  if (b.frame !== frame - 1 || center.distanceToSquared(b.route) > 4) {
+    offset.setScalar(0)
+    b.velocity.setScalar(0)
+    b.drift.setScalar(0)
+  } else if (dt > 0) {
+    // Follow the undisturbed trajectory. Contact corrections must never feed
+    // back into our prediction of the next encounter.
+    delta
+      .subVectors(center, b.route)
+      .multiplyScalar(1 / dt)
+      .clampLength(0, 4)
+    b.velocity.lerp(delta, 1 - Math.exp(-dt * 9))
+  }
   b.frame = frame
-  offset.multiplyScalar(decay)
-  center.setFromMatrixPosition(m).add(offset)
+  b.route.copy(center)
+  b.steer.setScalar(0)
+  center.add(offset)
   const scale = m.getMaxScaleOnAxis()
   m.setPosition(0, 0, 0)
   b.radius = 0
@@ -79,6 +98,76 @@ function prepare(b, frame, decay) {
   }
   b.weight = 1 / (b.radius * b.radius * b.radius + 0.001)
   if (mesh.userData.showcase === index) b.weight *= 0.08
+  b.reach = b.radius * 1.14 + 0.08 + Math.min(2.4, b.velocity.length() * 1.6)
+}
+const relative = new Vector3(),
+  side = new Vector3(),
+  nearest = new Vector3()
+// Predict closest approach and steer laterally. Parallel shoal members
+// can keep their formation. Head-on swimmers consistently pass on the right.
+function anticipate(a, b) {
+  const range = a.reach + b.reach
+  if (a.center.distanceToSquared(b.center) > range * range) return
+  relative.subVectors(a.velocity, b.velocity)
+  const speed2 = relative.lengthSq()
+  if (speed2 < 0.001) return
+  const large = a.radius > 1.25 || b.radius > 1.25
+  const horizon = large ? 2.7 : 1.65
+  const first = a.radius > b.radius ? a : b
+  const second = first === a ? b : a
+  if (first !== a) relative.negate()
+  const sections = large ? first.balls : null
+  const width = second.radius * 1.08 + 0.055
+  let urgency = 0
+  for (let i = 0; i < (sections?.length ?? 1); i++) {
+    delta.subVectors(first.center, second.center)
+    if (sections) delta.add(sections[i])
+    const closing = -delta.dot(relative)
+    if (closing <= 0) continue
+    const clearance = width + (sections ? sections[i].r : first.radius) * 1.13
+    const t = Math.min(horizon, closing / speed2)
+    delta.addScaledVector(relative, t)
+    if (delta.lengthSq() >= clearance * clearance) continue
+    const miss = delta.length()
+    const risk = (clearance - miss) * (1 - (0.76 * t) / horizon)
+    if (risk <= urgency) continue
+    urgency = risk
+    // Project away the component along the swimming axis to avoid braking.
+    nearest.copy(delta).addScaledVector(relative, -delta.dot(relative) / speed2)
+    if (nearest.lengthSq() < 0.0004) {
+      nearest.set(-relative.z, 0, relative.x)
+      if (nearest.lengthSq() < 0.00001) nearest.set(1, 0, 0)
+    }
+  }
+  if (!urgency) return
+  side
+    .copy(nearest)
+    .normalize()
+    .multiplyScalar((urgency * 3.6) / (first.weight + second.weight))
+  first.steer.addScaledVector(side, first.weight)
+  second.steer.addScaledVector(side, -second.weight)
+}
+function steerSchool(active, dt) {
+  active.sort((a, b) => a.center.x - a.reach - (b.center.x - b.reach))
+  for (let i = 0; i < active.length; i++) {
+    const a = active[i],
+      edge = a.center.x + a.reach
+    for (let j = i + 1; j < active.length; j++) {
+      const b = active[j]
+      if (b.center.x - b.reach > edge) break
+      anticipate(a, b)
+    }
+  }
+  const response = 1 - Math.exp(-dt * 6)
+  for (const fish of active) {
+    // Keep separation through the pass, then ease back onto the patrol route.
+    const limit = Math.min(2.3, 0.33 + fish.radius * 0.64 + fish.velocity.length() * 0.47)
+    fish.steer.clampLength(0, limit)
+    fish.drift.lerp(fish.steer, response)
+    const recovery = fish.steer.lengthSq() > 0.001 ? 0.24 : 0.79
+    fish.offset.multiplyScalar(Math.exp(-dt * recovery)).addScaledVector(fish.drift, dt)
+    fish.center.copy(fish.route).add(fish.offset)
+  }
 }
 const correction = new Vector3(),
   delta = new Vector3()
@@ -162,7 +251,6 @@ export function collisions() {
   return (meshes, area, dt) => {
     frame += lastArea === area ? 1 : 2
     lastArea = area
-    const decay = Math.exp(-dt * 3.5)
     active.length = 0
     for (const mesh of meshes) {
       if (!mesh.visible || mesh.userData.fixed || mesh.userData.jelly) continue
@@ -171,14 +259,15 @@ export function collisions() {
       const count = mesh.isInstancedMesh ? mesh.count : 1
       for (let i = 0; i < count; i++) {
         const item = (pool[i] ??= body(mesh, i))
-        prepare(item, frame, decay)
+        prepare(item, frame, dt)
         active.push(item)
       }
     }
+    if (dt > 0) steerSchool(active, dt)
     // Sweep and prune, retaining nearby pairs for the iterative contact solver.
     // Rebuild the candidate list after large movements and before convergence.
     let rebuild = true
-    for (let pass = 0; pass < 18; pass++) {
+    for (let pass = 0; pass < 7; pass++) {
       if (rebuild) {
         active.sort(byLeftEdge)
         pairs.length = 0

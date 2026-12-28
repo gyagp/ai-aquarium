@@ -182,6 +182,16 @@ context.fillStyle = 'white'
 context.fillRect(0, 0, 1536, 1536)
 const occlusionTexture = new T.CanvasTexture(contacts)
 occlusionTexture.flipY = false
+let staticShadows
+export function resetSandShadows() {
+  if (!staticShadows) {
+    staticShadows = contacts.cloneNode()
+    staticShadows.getContext('2d').drawImage(contacts, 0, 0)
+  } else {
+    context.drawImage(staticShadows, 0, 0)
+    occlusionTexture.needsUpdate = true
+  }
+}
 export function shadowAt(x, z, size, opacity = 0.89) {
   const u = (x / 42 + 0.5) * 1536,
     v = ((z + 24) / 46) * 1536,
@@ -209,7 +219,16 @@ export function material(kind, skin) {
   const p = positionGeometry,
     t = clock
   if (kind === 'scan' && skin.proxy) m.positionNode = positionLocal.mul(attribute('showScan', 'float'))
-  if (kind === 'shark') {
+  if (kind === 'crustacean') {
+    const joint = attribute('joint', 'float')
+    const wave = sin(t.mul(4.2).add(joint).add(float(instanceIndex)))
+    const leg = smoothstep(0.1, 0.38, p.x.abs()).mul(smoothstep(0.02, 0.24, p.y).oneMinus())
+    const tip = smoothstep(0.28, 1.15, p.z)
+    const reach = mix(leg, tip, smoothstep(8, 9, joint)).mul(smoothstep(0, 0.15, joint.abs()))
+    m.positionNode = positionLocal.add(
+      vec3(wave.mul(0.046), wave.max(0).mul(0.041), wave.mul(0.025)).mul(reach),
+    )
+  } else if (kind === 'shark') {
     const phase = p.x.mul(-0.78).add(t.mul(1.05))
     m.positionNode = p.add(
       vec3(
@@ -364,7 +383,7 @@ export function material(kind, skin) {
       const color = skin.shell ? detail : mix(detail, detail.ggg.mul(hue).mul(3.76), 0.93)
       albedo = color.mul(c).mul(ao.pow(1.62)).mul(micro.b.mul(0.43).add(0.84))
     }
-    if (kind === 'coral' || kind === 'grass' || kind === 'benthos') {
+    if (kind === 'coral' || kind === 'grass' || kind === 'benthos' || kind === 'crustacean') {
       const q = pos.xz.add(pos.y.mul(vec2(0.41, 0.59)))
       const fleck = texture(water, q.mul(1.62))
       const tint = texture(lightMap, q.mul(0.39)).b
@@ -468,6 +487,7 @@ export function material(kind, skin) {
         const scatter = edge.mul(top.mul(0.24).add(0.02))
         rgb = rgb.mul(1.14).add(vec3(0.23, 0.55, 0.75).mul(glints.mul(0.16).add(scatter)))
       }
+      if (kind === 'crustacean') rgb = rgb.add(albedo.mul(0.35)).add(vec3(0.7, 0.93, 1).mul(shine.mul(0.32)))
       if (kind === 'turtle') rgb = rgb.add(albedo.mul(0.36))
       if (kind === 'shark' || kind === 'ray')
         rgb = rgb.add(vec3(0.21, 0.66, 1).mul(edge.mul(top.add(0.043)).mul(0.32)))

@@ -5,6 +5,20 @@ try {
 } catch {}
 
 const zh = {
+  'La Digue': '拉迪格岛',
+  Seychelles: '塞舌尔',
+  'Seashells, stars and sea cucumbers': '贝壳、海星与海参',
+  'Suruga Bay': '骏河湾',
+  Japan: '日本',
+  'Spider crabs and reef crabs': '蜘蛛蟹与礁蟹',
+  'Andaman Islands': '安达曼群岛',
+  India: '印度',
+  'Cleaner shrimp and spiny lobsters': '清洁虾与龙虾',
+  Seashells: '贝壳',
+  Crabs: '蟹类',
+  'Shrimp and lobsters': '虾与龙虾',
+  'Sea stars and cucumbers': '海星与海参',
+  '4 species': '4 种',
   'Aquarium · Ocean Explorer': 'Aquarium · 海底漫游',
   'Interactive underwater world': '三维水族馆',
   'Map (M)': '海图 (M)',

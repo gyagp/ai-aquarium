@@ -26,7 +26,7 @@ try {
     camera.position.z = 10
     let t = 0
     const summary = []
-    for (const area of [0, 1, 2, 3, 4, 5, 6, 7, ...families]) {
+    for (const area of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, ...families]) {
       const zone = area.zone ?? area
       world.change(zone, area.ids ? area : undefined)
       let worst = 0,

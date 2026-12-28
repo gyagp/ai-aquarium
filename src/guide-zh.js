@@ -1,3 +1,4 @@
+import { bottomEntries } from './benthic-data.js'
 import { reefFish } from './reef-families.js'
 // Indexed by the persistent species IDs used in the dive log.
 export const guideZh = [
@@ -58,4 +59,5 @@ export const guideZh = [
   ['罗盘水母', '伞体上的十六道褐色楔形纹路指向中心，形似罗盘。分布于东大西洋和地中海。'],
   ['澳洲箱形水母', '方盒状伞体的四角各伸出一束触手。这种剧毒水母生活在澳大利亚北部热带沿岸。'],
   ...reefFish.map(([, , , name, , note]) => [name, note]),
+  ...bottomEntries.map(([, , name, , note]) => [name, note]),
 ]

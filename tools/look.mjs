@@ -186,9 +186,9 @@ try {
   await p.click('#follow')
   await p.click('#info .close')
   await p.keyboard.press('m')
-  assert.equal(await p.locator('#waters button').count(), 8)
+  assert.equal(await p.locator('#waters button').count(), 11)
   const features = await p.locator('#destinations .feature').allTextContents()
-  assert.equal(new Set(features).size, 8)
+  assert.equal(new Set(features).size, 11)
   await shot('atlas')
   for (const [i, title] of [
     'Bimini',
@@ -196,15 +196,43 @@ try {
     'Mākena',
     'Ras Mohammed',
     'Sipadan',
+    'La Digue',
+    'Suruga Bay',
+    'Andaman Islands',
     'Ningaloo Reef',
   ].entries()) {
     if (i) await p.click('#map')
-    await p.click('[data-area="' + ((i + 3) % 8) + '"]')
+    await p.click('[data-area="' + ((i + 3) % 11) + '"]')
     await p.waitForTimeout(1220)
     assert.equal(await p.textContent('h1'), title)
-    assert.equal(await p.textContent('#highlight'), features[(i + 3) % 8])
+    assert.equal(await p.textContent('#highlight'), features[(i + 3) % 11])
     assert.match(await p.textContent('#depth'), /^\d+\.\d m$/)
-    await shot('area' + ((i + 3) % 8))
+    await shot('area' + ((i + 3) % 11))
+    if (i >= 5 && i <= 7) {
+      assert.equal(await p.textContent('#groupFollow'), 'Look closer')
+      await p.click('#groupFollow')
+      const collection = new Set()
+      for (let k = 0; k < 4; k++) {
+        collection.add(await p.textContent('#latin'))
+        await p.click('#nextSpecies')
+      }
+      assert.equal(collection.size, 4)
+      if (i === 7) {
+        await p.click('#log')
+        await p.click('[data-species="84"]')
+        for (const common of [
+          'Blue sea star',
+          'Chocolate chip sea star',
+          'Pineapple sea cucumber',
+          'Leopard sea cucumber',
+        ]) {
+          assert.equal(await p.textContent('#info h2'), common)
+          assert.equal(await p.textContent('h1'), title)
+          await p.click('#nextSpecies')
+        }
+      }
+      await p.click('#info .close')
+    }
   }
   const canvasSize = () => p.locator('#viewport canvas').evaluate((c) => [c.width, c.height])
   const before = await canvasSize()
@@ -222,7 +250,7 @@ try {
   await p.keyboard.press('f')
   assert.equal(await p.getAttribute('#lamp', 'aria-pressed'), 'true')
   await p.keyboard.press('j')
-  assert.equal(await p.locator('#list button').count(), 72)
+  assert.equal(await p.locator('#list button').count(), 88)
   assert.equal(await p.locator('#families button').count(), 4)
   await shot('families')
   const observed = new Set()
@@ -256,7 +284,7 @@ try {
   await p.click('[data-species="71"]')
   assert.equal(await p.textContent('#latin'), 'Acanthurus olivaceus')
   await p.click('#log')
-  assert.equal(await p.locator('#sites button').count(), 12)
+  assert.equal(await p.locator('#sites button').count(), 15)
   await p.click('#sites button:nth-child(2)')
   await p.waitForTimeout(1520)
   assert.ok(parseFloat(await p.textContent('#depth')) > 9)

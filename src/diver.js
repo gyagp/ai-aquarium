@@ -1,3 +1,4 @@
+import { bottomSites, bottomSite } from './benthic-data.js'
 import { families, reefFish, firstReefId } from './reef-families.js'
 import { tr, isChinese } from './i18n.js'
 import { guideZh } from './guide-zh.js'
@@ -15,7 +16,11 @@ const sites = [
   ['Shipwreck Cove', 0, [-0.3, -1.76, 8.42], 3.09, -0.31],
   ['The Cliffs', 1, [0.45, -0.17, 8.7], -0.27, 0.17],
   ['Jellyfish Drift', 2, [0, 0, 9.5], 0, 0.035],
-  ...zones.slice(3).map(([name], i) => [name, i + 3, [0, 0, 10], 0, 0]),
+  ...zones
+    .slice(3)
+    .map(([name], i) =>
+      bottomSite(i + 3) ? [name, i + 3, [0, -2.28, 8.6], 0, -0.56] : [name, i + 3, [0, 0, 10], 0, 0],
+    ),
 ]
 const storageKey = 'aquarium.visits.v1'
 const seen = new Set()
@@ -51,6 +56,8 @@ export function logbook(go, locate, enter) {
   }
   const sections = [
     ...families.map((group) => [group.name, group.ids]),
+    ...bottomSites.map(({ name, ids }) => [name, ids]),
+    ['Sea stars and cucumbers', [84, 85, 86, 87]],
     ['Sharks', [39, 40, 41, 0]],
     ['Whales', [42, 43, 44, 45]],
     ['Jellyfish', jellyIds],

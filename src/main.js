@@ -1,3 +1,4 @@
+import { bottomSite } from './benthic-data.js'
 import { familyOf, families } from './reef-families.js'
 import { tr, isChinese, setLanguage } from './i18n.js'
 import { guideZh } from './guide-zh.js'
@@ -87,7 +88,7 @@ for (const button of document.querySelectorAll('.close')) {
       $('info').hidden = !selected
       return
     }
-    if (button.closest('#info') && group && following) reset()
+    if (button.closest('#info') && (group || bottomSite(zone)) && following) reset()
     if (button.closest('dialog')) {
       dialog.close()
       return
@@ -232,8 +233,10 @@ const refreshJournal = logbook(
 )
 $('leaveGroup').onclick = () => change(zone)
 $('groupName').onclick = () => $('log').click()
-$('groupFollow').onclick = () => locate(group.ids[0])
+$('groupFollow').onclick = () => locate((group ?? bottomSite(zone)).ids[0])
 function cycleFor(id) {
+  if (bottomSite(zone)?.ids.includes(id)) return bottomSite(zone).ids
+  if (id >= 84) return [84, 85, 86, 87]
   if (group?.ids.includes(id)) return group.ids
   if (zone === 3 && [39, 40, 41, 0].includes(id)) return [39, 40, 41, 0]
   if (zone === 4 && id >= 42 && id <= 45) return [42, 43, 44, 45]
@@ -273,7 +276,10 @@ function reset() {
   stopFollowing()
   yaw = pitch = 0
   zoom = 1
-  destination.set(0, 0, 10)
+  if (bottomSite(zone)) {
+    destination.set(0, -2.28, 8.6)
+    pitch = -0.56
+  } else destination.set(0, 0, 10)
   velocity.setScalar(0)
 }
 $('follow').onclick = () => {
@@ -338,7 +344,9 @@ function track(dt) {
       : cruise * Math.max(0.72, 1.54 / (camera.aspect * viewHeight))
     if (jelly) focus.y -= jelly.center
     const elevated = selected.object.userData.species === 40
-    const angle = orbitPitch + (jelly ? jelly.tilt : elevated ? 0.49 : 0.045)
+    const angle = selected.object.userData.bottom
+      ? clamp(0.59 + orbitPitch, 0.23, 1.46)
+      : orbitPitch + (jelly ? jelly.tilt : elevated ? 0.49 : 0.045)
     locationTarget
       .set(Math.sin(orbitYaw) * Math.cos(angle), Math.sin(angle), Math.cos(orbitYaw) * Math.cos(angle))
       .multiplyScalar(range)
@@ -362,8 +370,8 @@ function track(dt) {
 }
 function change(i, family) {
   group = family
-  if (group) controls.show(false)
   zone = (i + zones.length) % zones.length
+  if (group || bottomSite(zone)) controls.show(false)
   world.change(zone, group)
   const openWater = [2, 3, 4, 7].includes(zone)
   swimMin.set(...(openWater ? [-16, -5, -16] : [-3.4, -3.05, 1]))
@@ -517,7 +525,7 @@ function renderInfo() {
   if (!selected) return
   const id = selected.object.userData.species
   const guest =
-    group?.guests.includes(id) ||
+    (group ?? bottomSite(zone))?.guests.includes(id) ||
     (zone === 2 && [47, 48, 51, 52].includes(id)) ||
     (zone === 3 && [0, 39].includes(id)) ||
     (zone === 0 && id === 19)
@@ -535,8 +543,12 @@ function renderInfo() {
   $('nextJelly').hidden = !jellyIds.includes(id)
 }
 function regionTitle() {
-  $('groupBar').hidden = !group
-  if (group) $('groupName').textContent = tr(group.name) + ' · ' + tr(group.ids.length + ' species')
+  const collection = group ?? bottomSite(zone)
+  $('groupBar').hidden = !collection
+  $('leaveGroup').hidden = !group
+  $('groupFollow').textContent = tr(group ? 'Follow' : 'Look closer')
+  if (collection)
+    $('groupName').textContent = tr(collection.name) + ' · ' + tr(collection.ids.length + ' species')
   const [name, region] = zones[zone]
   $('zone').querySelector('small').textContent = tr(region)
   $('zone').querySelector('h1').textContent = tr(name)

@@ -1,3 +1,4 @@
+import { bottomEntries } from './benthic-data.js'
 import { reefFish } from './reef-families.js'
 import { jellyEntries } from './jelly-data.js'
 import { seabedEntries } from './seabed.js'
@@ -402,6 +403,7 @@ export const species = [
   ],
   ...jellyEntries.slice(1),
   ...reefFish.map(([, name, latin, , note]) => [name, latin, note]),
+  ...bottomEntries.map(([name, latin, , note]) => [name, latin, note]),
 ]
 export function fish() {
   // Scad with a forked tail, separate fins and a reflective lateral line.

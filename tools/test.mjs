@@ -6,6 +6,7 @@ const server = await serve(0)
 try {
   const base = 'http://localhost:' + server.address().port + '/'
   process.env.URL = base
+  await import('./passing.mjs')
   await import('./physics.mjs')
   await import('./look.mjs')
   await import('./xr-test.mjs')

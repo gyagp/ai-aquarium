@@ -1,3 +1,4 @@
+import { bottomGarden } from './benthos.js'
 import { collisions } from './collisions.js'
 import { seaLevel } from './surface.js'
 import { reefFish, firstReefId } from './reef-families.js'
@@ -359,6 +360,9 @@ function schools(scene, targets) {
               [2, 3, 5, 9, 12].includes(id) ? 0.25 : 0,
               garden ? 1 : [1, 5, 13, 14].includes(id) ? 0.14 : 0,
               id === 5 ? 1 : 0,
+              [1, 3, 5, 13].includes(id) ? 0.23 : 0,
+              [1, 4, 5, 14].includes(id) ? 0.19 : 0,
+              [1, 8, 9, 5].includes(id) ? 0.23 : 0,
             ][zone]
       const total = Math.ceil((garden ? shoal.length : baseCount) * density * ratio)
       mesh.count = id === 5 ? Math.ceil(total * (storm ? 0.5 : 0.48)) : total
@@ -490,6 +494,7 @@ export function createWorld() {
     }
   }
   const shiftBed = seabed(scene, targets, floor)
+  const animateBottom = bottomGarden(scene, targets, floor)
   scene.add(swimmer)
   targets.push(swimmer)
   const arch = strait()
@@ -557,11 +562,14 @@ export function createWorld() {
     zone = i
     arrival = clock.value
     seaLevel.value = zones[zone][2]
-    setPalette(zone)
-    setDepth(zone)
-    shiftBed(zone)
+    setPalette([5, 1, 6][zone - 8] ?? zone)
+    setDepth(zone >= 8 ? 0 : zone)
+    shiftBed(zone >= 8 ? 0 : zone)
 
-    for (const obj of targets) if (obj.userData.fixed) obj.visible = ![2, 4, 7].includes(zone)
+    for (const obj of targets)
+      if (obj.userData.fixed)
+        obj.visible = ![2, 4, 7].includes(zone) && (zone < 8 || obj.userData.species <= 26)
+    animateBottom(zone, clock.value)
     swimmer.visible = !group && zone < 2
     arch.visible = zone === 1
     heroes.forEach((set, j) => set.forEach((o) => (o.visible = !group && j === zone)))
@@ -648,6 +656,7 @@ export function createWorld() {
     camera.getWorldPosition(head)
     if (![2, 4, 7].includes(zone)) detailAt(head)
     animateFish(t, dt, density, zone, center, elapsed, head, group, t - arrival, camera)
+    animateBottom(zone, t)
     resolveContacts(targets, group ?? zone, dt)
     if (shark.visible) whaleCenter.value.copy(shark.position)
     dome.position.copy(head)

@@ -1,3 +1,4 @@
+import { bottomSite } from './benthic-data.js'
 import { zones } from './chart.js'
 import { tr } from './i18n.js'
 import { xrChart } from './xr-chart.js'
@@ -42,7 +43,15 @@ export function createXR(renderer, world, render, change, current, controls, exp
     speedMap.needsUpdate = true
     speedUntil = ms + 1600
   }
-  const atlas = xrChart(world.scene, head, change, current)
+  function positionRig() {
+    if (bottomSite(current())) rig.position.set(0, -2.28, 8.6)
+    else rig.position.set(0, 0, 10)
+  }
+  function enterSite(index) {
+    change(index)
+    positionRig()
+  }
+  const atlas = xrChart(world.scene, head, enterSite, current)
   async function start() {
     if (active) return
     if (!window.isSecureContext)
@@ -141,7 +150,7 @@ export function createXR(renderer, world, render, change, current, controls, exp
         ctrl.addEventListener('connected', connected)
         const grip = (e) => {
           if (e.data?.handedness === 'left') atlas.toggle()
-          else if (!atlas.board.visible) change(current() + 1)
+          else if (!atlas.board.visible) enterSite(current() + 1)
         }
         const trigger = (e) => {
           if (atlas.board.visible) {
@@ -173,6 +182,7 @@ export function createXR(renderer, world, render, change, current, controls, exp
           state.drawBuffers = original
         }
       }
+      positionRig()
       controls.stop()
       document.body.classList.add('immersive')
       await active.setAnimationLoop(frame)

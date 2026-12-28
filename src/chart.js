@@ -1,3 +1,4 @@
+import { bottomArea } from './benthic-data.js'
 import { familyOf } from './reef-families.js'
 import { tr } from './i18n.js'
 import { jellyIds } from './jelly-data.js'
@@ -13,6 +14,9 @@ export const zones = [
   ['Mākena', 'Maui, Hawaiʻi', 7, -156.45, 20.65, 'Green turtles over the reef'],
   ['Ras Mohammed', 'Egypt', 9, 34.26, 27.73, 'Butterflyfish and angelfish'],
   ['Sipadan', 'Malaysia', 21, 118.63, 4.11, 'Swirling schools of bigeye trevally'],
+  ['La Digue', 'Seychelles', 5, 55.83, -4.36, 'Seashells, stars and sea cucumbers'],
+  ['Suruga Bay', 'Japan', 11, 138.66, 34.91, 'Spider crabs and reef crabs'],
+  ['Andaman Islands', 'India', 8, 92.92, 11.79, 'Cleaner shrimp and spiny lobsters'],
 ]
 export function projectSite([, , , lon, lat]) {
   return [(lon + 180) / 360, (90 - lat) / 180]
@@ -29,6 +33,7 @@ export function coordinates([, , , lon, lat]) {
   )
 }
 export function areaFor(id, current) {
+  if (id >= 72) return bottomArea(id, current)
   if (jellyIds.includes(id)) return 2
   const group = familyOf(id)
   if (group) return group.zone
@@ -48,6 +53,9 @@ export const paths = [
   'M8 15Q3 16 2 13Q3 10 8 12Q12 8 15 9Q12 4 18 2L20 9Q23 9 26 13L30 10L28 16L30 22L26 19Q23 23 20 23L18 30Q12 28 15 22Q12 22 8 15',
   'M2 17Q9 11 12 4Q21 3 24 14L30 10L29 23L24 19Q18 29 12 27Q9 21 2 17',
   'M1 9Q8 4 14 8L18 5L17 13L14 10Q8 14 1 9M12 17Q19 12 26 16L31 13L30 21L26 18Q19 22 12 17M3 24Q10 20 16 23L20 20L19 28L16 25Q10 29 3 24',
+  'M3 15Q1 3 16 3Q31 3 29 15L20 28H12ZM15 25L9 7L13 23L16 6L17 23L24 7L19 25Z',
+  'M5 14L1 10L3 3L6 9L11 5L10 12L7 14L11 16Q16 12 21 16L25 14L22 11L21 4L26 9L30 3L31 11L25 17L27 20L31 18L27 23L31 27L24 24Q16 31 8 24L1 27L6 22L1 17L7 20Z',
+  'M1 7Q26 0 29 13Q32 26 16 26L11 30L6 23L14 22Q26 20 20 16L16 22L16 16L11 20L12 15L6 16Z',
 ]
 export function chart(enter) {
   const map = document.getElementById('waters')
