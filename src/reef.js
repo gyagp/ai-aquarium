@@ -223,6 +223,8 @@ export function strait() {
     }
   }
   const arch = new T.Group()
+  // Leave open water for a side-on view of the manta’s full wingspan.
+  arch.position.z = -3.7
   arch.add(cliff.mesh(material('reef')), vines.mesh(material('grass')))
   return arch
 }

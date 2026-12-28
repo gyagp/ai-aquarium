@@ -137,6 +137,23 @@ try {
     await p.click('#next')
     await p.waitForTimeout(1300)
     await shot(name)
+    if (name === 'ray') {
+      await p.click('#log')
+      await p.click('[data-species="6"]')
+      assert.equal(await p.textContent('#latin'), 'Mobula birostris')
+      await p.waitForTimeout(2200)
+      assert.ok((await depth()) < 13)
+      await shot('manta-back')
+      await p.keyboard.down('ArrowDown')
+      await p.waitForTimeout(860)
+      await p.keyboard.up('ArrowDown')
+      await p.waitForTimeout(700)
+      assert.ok((await depth()) > 14)
+      assert.equal(await p.textContent('#follow'), 'Stop following')
+      await p.click('#follow')
+      await p.click('#info .close')
+      await p.waitForTimeout(1400)
+    }
   }
   assert.equal(await p.textContent('h1'), 'Monterey Bay')
   await p.click('#inspect')

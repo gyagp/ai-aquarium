@@ -275,15 +275,17 @@ export function material(kind, skin) {
       vec3(stroke.mul(span).mul(0.17), stroke.mul(span), cos(stroke).sub(1).mul(span).mul(p.z.sign())),
     )
   } else if (kind === 'ray') {
-    m.positionNode = p.add(
-      vec3(
-        0,
-        sin(t.mul(1.45).sub(abs(p.z).mul(0.94)))
-          .mul(p.z.mul(p.z))
-          .mul(0.087),
-        sin(t).mul(max(p.x, 0)).mul(0.09),
-      ),
-    )
+    // A travelling bend starts outside the shoulders. Foreshorten the wing
+    // on the upstroke instead of stretching its span.
+    const span = max(abs(p.z).sub(0.78), 0)
+    const phase = t.mul(1.47).sub(span.mul(0.67)).sub(p.x.mul(0.39)).add(modelScale.x.mul(4))
+    const stroke = sin(phase).mul(span).mul(0.411)
+    const tuck = sin(phase).mul(sin(phase)).mul(span).mul(-0.099).mul(p.z.sign())
+    const tail = max(p.x.sub(1.71), 0)
+      .pow(2)
+      .mul(sin(t.mul(1.18).sub(p.x)))
+      .mul(0.039)
+    m.positionNode = p.add(vec3(0, stroke, tuck.add(tail)))
   } else if (kind === 'grass') {
     m.positionNode = positionLocal.add(vec3(sin(t.add(p.z).add(p.y)).mul(uv().y).mul(0.15), 0, 0))
   } else if (kind === 'jelly') {
@@ -401,6 +403,14 @@ export function material(kind, skin) {
       const oxide = texture(diff, q).rgb
       albedo = albedo.mul(0.39).add(oxide.mul(0.67))
       normal = normal.add(texture(bump, q).rgb.sub(0.5).mul(0.94)).normalize()
+    }
+    if (kind === 'ray') {
+      const q = positionLocal.xz
+      const grain = texture(dermis, q.mul(0.82))
+      const skinUV = uv().sub(vec2(2, 0)).add(grain.rg.sub(0.5).mul(0.008))
+      const marking = texture(skin, skinUV).r.mul(smoothstep(1.6, 2, uv().x))
+      albedo = mix(c, vec3(0.8, 0.875, 0.86), marking).mul(grain.g.mul(0.38).add(0.82))
+      normal = n.add(grain.rgb.sub(0.5).mul(0.097)).normalize()
     }
     if (kind === 'shark') {
       const grain = texture(dermis, uv().mul(vec2(3, 2)))

@@ -295,6 +295,7 @@ function beginFollow() {
   orbitYaw = orbitPitch = 0
   $('follow').textContent = tr('Stop following')
   const id = selected.object.userData.species
+  if (id === 6) orbitYaw = selected.object.rotation.y + Math.PI / 2
   if (selected.object.userData.cruise) {
     zoom = 1.08
     return
@@ -304,15 +305,13 @@ function beginFollow() {
       ? 1.46
       : id === 0
         ? 1.35
-        : id === 6
-          ? 1.25
-          : id === 34 || id === 36
-            ? 1.33
-            : selected.object.userData.fixed
-              ? 1.83
-              : 2.36
+        : id === 34 || id === 36
+          ? 1.33
+          : selected.object.userData.fixed
+            ? 1.83
+            : 2.36
   if (!centerOf(selected, focus)) return
-  if ([0, 6].includes(id)) destination.set(0, 0, 10)
+  if (id === 0) destination.set(0, 0, 10)
   else {
     const z = focus.z > 9 ? -1 : 1
     const offset = id === 38 ? 4.4 : id >= 26 && id < 38 && id !== 34 ? 1.97 : 3.63
@@ -332,6 +331,7 @@ function beginFollow() {
   }
 }
 function orbitTilt({ bottom, jelly, species }) {
+  if (species === 6) return 1.24
   if (bottom) return species === 83 ? 0.79 : species === 81 ? 0.42 : 0.59
   return jelly ? jelly.tilt : species === 40 ? 0.49 : 0.045
 }
@@ -346,21 +346,26 @@ function track(dt) {
     const jelly = selected.object.userData.jelly
     const viewHeight = 2 * Math.tan((camera.fov * Math.PI) / 360)
     const portraitBottom = selected.object.userData.bottom && camera.aspect < 0.82
-    const range = jelly
-      ? (cruise * Math.max(1.27, 1.57 / camera.aspect)) / viewHeight
-      : cruise * Math.max(0.72, (portraitBottom ? 1.06 : 1.54) / (camera.aspect * viewHeight))
+    const manta = selected.object.userData.species === 6
+    const range = manta
+      ? (cruise * selected.object.scale.x * Math.max(1.08, 1.42 / camera.aspect)) / viewHeight
+      : jelly
+        ? (cruise * Math.max(1.27, 1.57 / camera.aspect)) / viewHeight
+        : cruise * Math.max(0.72, (portraitBottom ? 1.06 : 1.54) / (camera.aspect * viewHeight))
     if (jelly) focus.y -= jelly.center
+    if (manta)
+      focus.addScaledVector(
+        locationTarget.set(1, 0, 0).applyQuaternion(selected.object.quaternion),
+        0.55 * selected.object.scale.x,
+      )
     const angle = orbitPitch + orbitTilt(selected.object.userData)
     locationTarget
       .set(Math.sin(orbitYaw) * Math.cos(angle), Math.sin(angle), Math.cos(orbitYaw) * Math.cos(angle))
       .multiplyScalar(range)
       .add(focus)
+    if (manta) locationTarget.y = Math.max(-2.75, locationTarget.y)
     destination.lerp(locationTarget, 1 - Math.exp(-dt * 5))
-  } else if (
-    !selected.object.userData.fixed &&
-    selected.object.userData.species !== 0 &&
-    selected.object.userData.species !== 6
-  ) {
+  } else if (!selected.object.userData.fixed && selected.object.userData.species !== 0) {
     const id = selected.object.userData.species
     const offset = id === 38 ? 4.6 : id === 5 ? 4.1 : 3.35
     const sign = focus.z >= 10 ? -1 : 1
@@ -810,7 +815,10 @@ function render(ms, engine = renderer, eye = camera) {
     camera.zoom = T.MathUtils.lerp(camera.zoom, zoom, following ? 1 - Math.exp(-dt * 3) : k)
     // Frame a close-up above the detail card on portrait phones.
     const liftSubject =
-      following && selected.object.userData.bottom && camera.aspect < 0.82 && !$('info').hidden
+      following &&
+      (selected.object.userData.bottom || selected.object.userData.species === 6) &&
+      camera.aspect < 0.82 &&
+      !$('info').hidden
     if (liftSubject)
       camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.2, innerWidth, innerHeight)
     else if (camera.view?.enabled) camera.clearViewOffset()

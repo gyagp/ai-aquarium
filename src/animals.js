@@ -266,7 +266,7 @@ export const species = [
   [
     'Giant manta ray',
     'Mobula birostris',
-    'Large pectoral fins power its glide. The two lobes beside the mouth guide plankton into it.',
+    'Look for the dark T between two pale shoulder patches on its back. A pair of rolled fins beside the mouth helps funnel in plankton.',
   ],
   jellyEntries[0],
   [
@@ -474,66 +474,184 @@ export function fish() {
   )
   return g.build()
 }
+// Project a continuous dorsal pattern across the disc, independent of mesh density.
+// Coordinates here are half-span and longitudinal distance from the disc centre.
+function mantaMarkings() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 2048
+  canvas.height = 1024
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = 'black'
+  ctx.fillRect(0, 0, 2048, 1024)
+  ctx.translate(1024, 512)
+  for (const side of [-1, 1]) {
+    ctx.save()
+    ctx.scale(256 * side, 256)
+    // Straight anterior shoulder margins leave a dark T behind the head.
+    const fade = ctx.createLinearGradient(0.44, -1.05, 1.54, 0.17)
+    fade.addColorStop(0, '#fffeff')
+    fade.addColorStop(0.57, '#aaaaaa')
+    fade.addColorStop(1, '#171717')
+    ctx.fillStyle = fade
+    const shift = side * 0.024
+    ctx.beginPath()
+    ctx.moveTo(0.216, -0.971)
+    ctx.bezierCurveTo(0.48, -0.999, 0.806, -1.021, 1.017, -0.994)
+    ctx.bezierCurveTo(1.176, -0.962, 1.29, -0.84, 1.454, -0.68)
+    ctx.bezierCurveTo(1.28, -0.754, 1.137, -0.817, 1.051, -0.754)
+    ctx.bezierCurveTo(0.936, -0.536, 0.915, -0.146, 0.79, 0.198 + shift)
+    ctx.bezierCurveTo(0.691, -0.114, 0.538, -0.426, 0.427, -0.527)
+    ctx.bezierCurveTo(0.298, -0.658, 0.205, -0.826, 0.216, -0.971)
+    ctx.fill()
+    const tip = ctx.createLinearGradient(3.12, 0, 4, 0)
+    tip.addColorStop(0, 'black')
+    tip.addColorStop(1, '#ededed')
+    ctx.fillStyle = tip
+    ctx.beginPath()
+    ctx.moveTo(3.06, -0.04)
+    ctx.lineTo(4, 0.41)
+    ctx.lineTo(4, 1.58)
+    ctx.bezierCurveTo(3.71, 1.12, 3.51, 0.53, 3.06, -0.04)
+    ctx.fill()
+    // Narrow pale seam where the dorsal fin meets the tail stock.
+    ctx.fillStyle = '#777777'
+    ctx.beginPath()
+    ctx.moveTo(0.03, 1.17)
+    ctx.quadraticCurveTo(0.119, 1.47, 0.045, 1.77)
+    ctx.lineTo(0.03, 1.17)
+    ctx.fill()
+    ctx.restore()
+  }
+  const texture = new T.CanvasTexture(canvas)
+  texture.flipY = false
+  texture.anisotropy = 4
+  return texture
+}
 export function manta() {
   const g = new Form(),
-    ink = C(0x082443),
-    silk = C(0xe1fcff)
+    ink = C(0x101720),
+    silk = C(0xe0e6e5)
+  // From the midline to the pointed tips: leading edge, trailing edge, thickness, camber.
+  const sections = [
+    [-1.67, 1.899, 0.368, 0.014],
+    [-1.659, 1.84, 0.352, 0.011],
+    [-1.634, 1.651, 0.301, 0.006],
+    [-1.54, 1.405, 0.225, 0.017],
+    [-1.199, 1.202, 0.166, 0.026],
+    [-0.971, 1.063, 0.144, 0.021],
+    [-0.784, 0.966, 0.131, 0.022],
+    [-0.587, 0.914, 0.115, 0.018],
+    [-0.352, 0.894, 0.103, 0.012],
+    [-0.111, 0.908, 0.085, 0.009],
+    [0.116, 0.96, 0.069, 0.014],
+    [0.319, 1.019, 0.056, 0.019],
+    [0.51, 1.077, 0.04, 0.039],
+    [0.733, 1.117, 0.029, 0.06],
+    [0.926, 1.158, 0.016, 0.093],
+    [1.17, 1.17, 0, 0.128],
+  ]
+  function surface(x, z) {
+    const [front, back, h, camber] = spline(sections, abs(z) / 4)
+    const chord = (x - front) / (back - front)
+    const thickness = h * Math.sqrt(Math.max(0, 4 * chord * (1 - chord))) * (1.265 - 0.68 * chord)
+    const spine = Math.exp(-z * z * 64) * T.MathUtils.smoothstep(x, -0.41, 1.09)
+    const rise = camber + 0.057 * spine
+    return [rise + thickness, rise - thickness * 0.88, chord]
+  }
+  const points = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n))
   for (const s of [-1, 1]) {
+    // Keep the ventral colour and dorsal texture on separate UV islands.
+    for (const dorsal of [true, false])
+      g.grid(
+        64,
+        150,
+        (u, v) => {
+          const [front, back] = spline(sections, v)
+          const x = front + (back - front) * (0.5 + 0.5 * cos((u + (dorsal ? 0 : 1)) * Math.PI)),
+            z = 4 * v
+          const [top, bottom, chord] = surface(x, z)
+          let c = ink
+          if (dorsal) {
+            const line = 0.38 * Math.exp(-((z * 0.83 - x * 0.35) ** 2) * 21)
+            c = ink.clone().lerp(C(0x374651), 0.17 + line + 0.17 * sin(chord * 11 + v * 6) ** 2)
+          } else {
+            const border = Math.max(
+              T.MathUtils.smoothstep(chord, 0.78, 0.99),
+              1 - T.MathUtils.smoothstep(chord, 0.01, 0.12),
+            )
+            c = silk.clone().lerp(ink, Math.max(border, T.MathUtils.smoothstep(v, 0.52, 0.995)))
+          }
+          return [x, dorsal ? top : bottom, s * z, c, dorsal ? 2.5 + s * v * 0.5 : 0, 0.5 + x / 4]
+        },
+        s < 0,
+      )
+    // Rolled cephalic lobes, open towards the mouth and tapering at the tips.
     g.grid(
       44,
-      56,
+      52,
       (u, v) => {
-        const a = TAU * u
-        const [l, r, h, dy] = spline(
-          [
-            [-1.57, 1.61, 0.404, 0],
-            [-1.49, 1.45, 0.29, 0.04],
-            [-1.27, 1.12, 0.185, 0.044],
-            [-0.72, 0.95, 0.13, 0.025],
-            [-0.098, 1.04, 0.086, 0.048],
-            [0.52, 1.14, 0.048, 0.158],
-            [1.45, 1.47, 0.005, 0.333],
-          ],
-          v,
-        )
-        const x = (l + r) / 2 + ((r - l) * cos(a)) / 2,
-          y = sin(a)
-        const patch = v > 0.076 && v < 0.53 && abs(x + 1.15 - v * 2.5) < 0.48 - v * 0.76
-        return [x, y * h + dy, s * v * 4, y < -0.12 ? silk : patch ? C(0x75b4d3) : ink]
+        const a = (u - 0.5) * (3.75 + 1.43 * v) + 0.52
+        const r = (0.176 - 0.091 * v) * (1 - 0.93 * v ** 12)
+        return [
+          -1.39 - 0.984 * v,
+          0.009 + 0.093 * v * v + r * sin(a),
+          s * (0.626 + 0.073 * sin(v * 3.2) - 0.149 * v * v + r * cos(a)),
+          ink.clone().lerp(C(0x6e7f8c), u ** 3),
+        ]
       },
       s < 0,
     )
-    g.tube(
-      [V(-1, 0.02, s * 0.6), V(-1.6, 0.012, s * 0.71), V(-1.93, 0.015, s * 0.68), V(-2.18, 0.17, s * 0.54)],
-      (v) => 0.2 - 0.15 * v,
-      ink,
-      14,
-    )
-    eye(g, -1.48, 0.07, 0.81, 0.092, s, true)
-  }
-  for (const s of [-1, 1]) {
+    g.oval(-1.407, 0.021, s * 0.731, 0.177, 0.127, 0.128, ink, 36, 20)
+    eye(g, -1.432, 0.055, 0.843, 0.053, s, true)
     for (let i = 0; i < 5; i++) {
-      const x = -1.13 + i * 0.18
-      g.tube(
-        Array.from({ length: 10 }, (_, k) => {
-          const z = 0.19 + 0.072 * k
-          return V(x - 0.13 * sin(k * 0.36), -0.399 + 0.109 * z + 0.08 * x * x, s * z)
-        }),
-        (v) => 0.023 * sin(Math.PI * v),
-        ink,
-      )
+      const slit = points(28, (t) => {
+        const z = 0.147 + (0.703 - 0.049 * i) * t,
+          x = -1.061 + 0.174 * i - 0.106 * sin(Math.PI * t)
+        return V(x, surface(x, z)[1] - 0.002, s * z)
+      })
+      g.tube(slit, (v) => 0.018 * sin(Math.PI * v), ink, 9)
     }
+    // Pelvic fins hug the tail stock.
+    fin(
+      g,
+      [
+        [1.12, 1.872, 0.061, -0.047],
+        [1.21, 1.936, 0.166, -0.044],
+        [1.37, 1.84, 0.322, -0.052],
+        [1.484, 1.516, 0.48, -0.033],
+      ],
+      ink,
+      s,
+      false,
+      24,
+    )
   }
-  g.oval(-1.519, -0.013, 0, 0.079, 0.086, 0.637, ink, 32, 10)
-  g.tube([V(1, 0, 0), V(1.8, -0.1, 0), V(2.8, -0.21, 0), V(4, -0.38, 0)], (v) => 0.082 - 0.078 * v, ink)
+  g.oval(-1.627, -0.05, 0, 0.068, 0.086, 0.632, C(0x03050a), 64, 22)
+  g.tube(
+    points(26, (t) => V(-1.666 + 0.049 * (t * 2 - 1) ** 2, -0.092 + 0.027 * cos(TAU * t), 1.23 * (t - 0.5))),
+    0.018,
+    C(0x525963),
+  )
+  g.tube(
+    points(72, (t) => V(1.58 + 2.63 * t, 0.027 - 0.198 * t - 0.14 * t * t, 0)),
+    (t) => 0.056 * (1 - t) ** 2 + 0.012,
+    (t, u) => ink.clone().lerp(C(0x788583), 0.54 * Math.max(0, sin(TAU * u)) ** 5),
+    14,
+  )
   fin(
     g,
     [
-      [0.62, 1.6, 0.087],
-      [1.04, 1.47, 0.52],
-      [1.36, 1.38, 0.598],
+      [0.99, 1.878, 0.124],
+      [1.308, 1.797, 0.311],
+      [1.515, 1.752, 0.457],
+      [1.756, 1.79, 0.553],
     ],
     ink,
+    0,
+    false,
+    36,
   )
-  return g.mesh(material('ray'))
+  const mesh = g.mesh(material('ray', mantaMarkings()))
+  mesh.userData.cruise = 8
+  return mesh
 }

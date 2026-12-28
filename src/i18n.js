@@ -103,8 +103,8 @@ const zh = {
   'Press V for the remote. Push forward, pull back to reverse or steer left and right. Push farther to swim faster. Release to stop. W and S swim forward and backward. Use + or − for speed and C for cruise. Hold Shift to sprint.':
     '按 V 打开遥控器。方向摇杆前推前进，后拉倒游，左右转向。推得越远游得越快，松手停下。W 前进，S 倒游，+ 或 − 调速，C 开关巡游，按住 Shift 冲刺。',
   'Identify.': '识别。',
-  'Select a creature or reef feature to learn about it. Drag or use the arrow keys to orbit jellyfish, sharks, whales and seafloor exhibits.':
-    '点选生物或海床物件查看介绍。观察水母、鲨鱼、鲸类和海床专场时，可拖动或使用方向键环绕观察。',
+  'Select a creature or reef feature to learn about it. Drag or use the arrow keys to orbit jellyfish, mantas, sharks, whales and seafloor exhibits.':
+    '点选生物或海床物件查看介绍。观察水母、蝠鲼、鲨鱼、鲸类和海床专场时，可拖动或使用方向键环绕观察。',
   'Explore.': '探索。',
   'M opens the map. Open the dive log with J to swim with a group or follow one species. Use Page Up and Page Down to switch regions. Depth and distance are simulated.':
     '按 M 打开海图，按 J 打开潜水日志，进入同类群游或跟随某个物种，用 Page Up 和 Page Down 切换海域。深度和距离为模拟值。',

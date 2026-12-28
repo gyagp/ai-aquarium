@@ -60,8 +60,8 @@ export const bottomEntries = [
     'Ornate spiny lobster',
     'Panulirus ornatus',
     '锦绣龙虾',
-    'Long defensive antennae arch over a spiny head. Its legs carry alternating light and dark bands.',
-    '带刺的头胸甲上伸出一对长触角，步足有明暗相间的环纹。',
+    'Spiny lobsters lack the large front claws of clawed lobsters. Look for long, stout antennae, a spiny shell and banded legs.',
+    '锦绣龙虾属于刺龙虾科，前足没有一对大螯。看它粗长的触角、带刺的头胸甲和步足上的环纹。',
   ],
   [
     'Skunk cleaner shrimp',
@@ -81,8 +81,8 @@ export const bottomEntries = [
     'European lobster',
     'Homarus gammarus',
     '欧洲螯龙虾',
-    'One large claw crushes shells while the narrower one cuts. Its natural shell is usually dark blue.',
-    '一只钝厚的螯负责压碎贝壳，另一只较细的螯用来切割。体色通常为深蓝色。',
+    'This clawed lobster has two large front claws. The thick one crushes shells and the slender one cuts. Its shell is usually dark blue.',
+    '欧洲螯龙虾的第一对步足长成了大螯。粗厚的一只压碎贝壳，较细的一只负责切割。体色通常为深蓝色。',
   ],
   [
     'Blue sea star',
